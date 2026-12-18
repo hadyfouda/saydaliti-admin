@@ -3,7 +3,7 @@
    node scripts/sync_web_brand.cjs — edit it THERE, never in the copies (a test checks they are identical).
    Colours from the logo (public/logo.png): brand green #224e35, mint #81f8b8, white crescent.
    Every text / background pair used here is ≥ 4.5:1 (WCAG AA), most ≥ 7:1. Fonts: Cairo 400/700 (SIL OFL 1.1,
-   fonts/OFL.txt), bundled — the CSP allows no outside font. */
+   fonts/OFL.txt), bundled — the CSP allows no outside font. Light only: no dark mode in the site or the two apps. */
 
 @font-face { font-family: "Cairo"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/cairo-arabic-400-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: "Cairo"; font-style: normal; font-weight: 700; font-display: swap; src: url("./fonts/cairo-arabic-700-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
@@ -31,26 +31,8 @@
   --focus: #224e35;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(20, 38, 28, 0.06);
-  color-scheme: light dark;
+  color-scheme: light; /* one look only: white, whatever the device setting (v1.31 decision) */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #10231a;
-    --card: #17301f;
-    --field: #10231a;
-    --text: #e6f2ec;
-    --muted: #9fb8ac;
-    --line: #29463a;
-    --primary: #81f8b8;
-    --primary-ink: #0d2418;
-    --danger: #ff8a80;
-    --warn: #e9c05a;
-    --ok: #81f8b8;
-    --focus: #81f8b8;
-    --shadow: none;
-  }
-}
-
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Cairo", system-ui, "Segoe UI", Tahoma, sans-serif; }
 body { padding-bottom: env(safe-area-inset-bottom); -webkit-tap-highlight-color: transparent; }
