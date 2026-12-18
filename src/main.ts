@@ -4,7 +4,7 @@ import "./styles.css";
 import { APP_VERSION } from "./config";
 import { authState, listAudit, signOut, type AuthState } from "./app/cloud";
 import { installAutoLock, lockAll, onLockChange, unlockedPurposes } from "./app/session";
-import { errorText, fmtDateTime, h, toast } from "./app/ui";
+import { brandBlock, errorText, fmtDateTime, h, toast } from "./app/ui";
 import { renderAuth } from "./views/auth";
 import { renderCustomers } from "./views/customers";
 import { renderDevices } from "./views/devices";
@@ -53,7 +53,7 @@ async function render(): Promise<void> {
   const header = h(
     "header",
     { class: "top" },
-    h("div", { class: "brand" }, "صيدليتي — المطوّر"),
+    brandBlock("صيدليتي", "برنامج المطوّر"),
     h(
       "div",
       { class: "row" },

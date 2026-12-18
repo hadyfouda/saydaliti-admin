@@ -22,6 +22,7 @@ npm ci
 npm run build
 ```
 
-النشر بيحصل لوحده على GitHub Pages مع كل push على `main` (`.github/workflows/pages.yml`؛ نسخته في ريبو صيدليتي هي `admin_app/deploy/pages.yml`).
+العنوان: **https://dev.saydaliti.site/** (دومين خاص بالبرنامج ده بس، CNAME ← `hadyfouda.github.io`). النشر بيحصل لوحده على GitHub Pages مع كل push على `main` (`.github/workflows/pages.yml`؛ نسخته في ريبو صيدليتي هي `admin_app/deploy/pages.yml`).
 
 > الكود الأصلي موجود في ريبو صيدليتي تحت `admin_app/`، وده بيتنسخ منه. الملف `src/core/signing-keys.ts` بيتولّد من `developer_tools/rotate_keys.cjs`.
+> الشكل (الألوان، خط Cairo، اللوجو، الأيقونات) مشترك بين البرنامجين ومصدره `web_brand/` في ريبو صيدليتي، وبيتنسخ بـ `node scripts/sync_web_brand.cjs`. ملفات `src/brand/` و `public/icon-*.png` و `public/logo-*.png` متعدلش فيها هنا.
