@@ -5,6 +5,7 @@ import { FUNCTIONS_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../config
 import { compareClock, type ClockCheck } from "../core/clock";
 import type { ImportPlan } from "../core/importer";
 import { addOutbox, listOutbox, removeOutbox } from "./store";
+import { LEAD_STATUSES, type LeadStatus, type LeadRow } from "./leads-csv";
 
 let client: SupabaseClient | null = null;
 export function sb(): SupabaseClient {
@@ -32,6 +33,27 @@ export function cloudError(e: unknown, fallback = "السحابة مردّتش. 
 function must<T>(res: { data: T; error: unknown }): T {
   if (res.error) throw cloudError(res.error);
   return res.data;
+}
+
+// ------------------------------------------------------------------------------------------------ leads (v1.31)
+// Trial requests from the marketing site (saydaliti.site → Edge Function `lead`). Read + update only: no delete.
+export { LEAD_STATUSES, LEAD_STATUS_LABELS, type LeadStatus, type LeadRow } from "./leads-csv";
+
+export async function listLeads(): Promise<LeadRow[]> {
+  return arr<LeadRow>(
+    must(await sb().from("saydaliti_leads").select("id, created_at, pharmacy_name, contact_name, phone, governorate, branches, note, status, admin_note, contacted_at").order("created_at", { ascending: false }).limit(2000))
+  );
+}
+
+export async function updateLead(id: string, patch: { status?: LeadStatus; admin_note?: string | null }): Promise<void> {
+  const row: Record<string, unknown> = {};
+  if (patch.status) {
+    if (!(LEAD_STATUSES as readonly string[]).includes(patch.status)) throw new Error("حالة غير معروفة.");
+    row.status = patch.status;
+    if (patch.status !== "new") row.contacted_at = new Date().toISOString();
+  }
+  if (patch.admin_note !== undefined) row.admin_note = patch.admin_note?.trim().slice(0, 1000) || null;
+  must(await sb().from("saydaliti_leads").update(row).eq("id", id));
 }
 
 // ------------------------------------------------------------------------------------------------ auth + MFA

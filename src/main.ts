@@ -10,6 +10,7 @@ import { renderCustomers } from "./views/customers";
 import { renderDevices } from "./views/devices";
 import { renderHome } from "./views/home";
 import { renderKeys } from "./views/keys";
+import { renderLeads } from "./views/leads";
 import { renderLicenses } from "./views/licenses";
 import { renderSupport } from "./views/support";
 
@@ -19,6 +20,7 @@ const TABS: { id: string; label: string; cloud: boolean }[] = [
   { id: "support", label: "الدعم", cloud: false },
   { id: "devices", label: "الأجهزة", cloud: true },
   { id: "customers", label: "العملاء", cloud: true },
+  { id: "leads", label: "المهتمين", cloud: true },
   { id: "keys", label: "المفاتيح", cloud: false },
   { id: "log", label: "السجل", cloud: true },
 ];
@@ -101,6 +103,9 @@ async function render(): Promise<void> {
           if (p.customerId) q.set("customer", p.customerId);
           go(`licenses?${q.toString()}`);
         });
+        break;
+      case "leads":
+        await renderLeads(main, () => void render());
         break;
       case "keys":
         await renderKeys(main, () => void render());
