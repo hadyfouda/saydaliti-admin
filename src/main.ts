@@ -5,7 +5,7 @@ import { APP_VERSION } from "./config";
 import { authState, listAudit, signOut, type AuthState } from "./app/cloud";
 import { installAutoLock, lockAll, onLockChange, unlockedPurposes } from "./app/session";
 import { brandBlock, errorText, fmtDateTime, h, toast } from "./app/ui";
-import { installButton } from "./app/install";
+import { installButton, reloadButton } from "./app/install";
 import { renderAuth } from "./views/auth";
 import { renderCustomers } from "./views/customers";
 import { renderDevices } from "./views/devices";
@@ -61,6 +61,7 @@ async function render(): Promise<void> {
       "div",
       { class: "row" },
       installButton(),
+      reloadButton(),
       h("span", { class: `pill ${open.length ? "ok" : ""}`, title: "المفاتيح" }, open.length ? `🔓 ${open.join(" + ")}` : "🔒"),
       open.length ? h("button", { class: "btn small", onclick: () => lockAll() }, "اقفل") : null,
       ready ? h("button", { class: "btn small ghost", onclick: async () => (await signOut(), await refreshAuth(), void render()) }, "خروج") : null

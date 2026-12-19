@@ -36,3 +36,10 @@ details summary { cursor: pointer; }
 [hidden] {
   display: none !important;
 }
+
+/* «↻» إعادة تحميل: a square icon button */
+.reload {
+  min-width: 34px;
+  font-size: 1.05rem;
+  line-height: 1;
+}

@@ -74,3 +74,21 @@ export function installButton(): HTMLElement | null {
   const btn: HTMLButtonElement = h("button", { class: "btn small install", type: "button", "aria-label": "ثبّت البرنامج على الموبايل", onclick: () => void install(btn) }, "ثبّت");
   return btn;
 }
+
+// «↻» إعادة تحميل: an installed app has no browser reload button. Asks the service worker for a new version first
+// (at most 2.5 s, never blocks), then reloads the page: pages always come from the network when online.
+export function reloadButton(): HTMLElement {
+  const btn: HTMLButtonElement = h("button", { class: "btn small reload", type: "button", "aria-label": "إعادة تحميل البرنامج", title: "إعادة تحميل", onclick: () => void reloadApp(btn) }, "↻");
+  return btn;
+}
+
+async function reloadApp(btn: HTMLButtonElement): Promise<void> {
+  btn.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    if (reg) await Promise.race([reg.update(), new Promise((ok) => setTimeout(ok, 2500))]);
+  } catch {
+    // reload anyway
+  }
+  location.reload();
+}
