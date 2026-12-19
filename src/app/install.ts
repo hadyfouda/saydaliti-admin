@@ -16,9 +16,18 @@ window.addEventListener("appinstalled", () => {
   document.querySelectorAll<HTMLElement>(".install").forEach((b) => (b.hidden = true));
 });
 
+// Installed = opened from the home-screen icon: iPhone / iPad say so with navigator.standalone, other browsers with the
+// display mode (the manifest asks for standalone; a browser may fall back to fullscreen or minimal-ui).
+const INSTALLED_MODES = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].map((m) => `(display-mode: ${m})`);
 export function runsInstalled(): boolean {
-  return installed || window.matchMedia?.("(display-mode: standalone)").matches === true || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (installed || (navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
+  return INSTALLED_MODES.some((q) => window.matchMedia?.(q).matches === true);
 }
+function hideAll(): void {
+  if (runsInstalled()) document.querySelectorAll<HTMLElement>(".install").forEach((b) => (b.hidden = true));
+}
+// the display mode can switch after load (Chrome moves the page into the installed window)
+for (const q of INSTALLED_MODES) window.matchMedia?.(q).addEventListener?.("change", hideAll);
 
 /** iPhone / iPad (iPadOS says «Macintosh» but has touch). */
 function isIos(): boolean {
