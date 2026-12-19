@@ -31,3 +31,8 @@ details summary { cursor: pointer; }
 .dialog-body p { white-space: pre-line; }
 /* «ثبّت» steps */
 .install-steps { margin: 0 0 14px; padding-inline-start: 20px; line-height: 1.8; }
+
+/* «hidden» يخفي العنصر فعلاً: .btn وغيره بيحطوا display بيغلب على الإخفاء الافتراضي للمتصفح */
+[hidden] {
+  display: none !important;
+}
