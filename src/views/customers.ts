@@ -199,7 +199,6 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
       "section",
       { class: "card" },
       h("h3", {}, "استيراد من البرنامج القديم"),
-      h("p", { class: "muted small" }, "اختار developer_tools\\subscriptions.json من اللابتوب. الاستيراد مرة تانية مش بيكرر حاجة."),
       file,
       h(
         "button",

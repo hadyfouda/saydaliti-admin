@@ -43,8 +43,7 @@ export function renderSupport(root: HTMLElement): void {
     h(
       "section",
       { class: "card" },
-      h("h2", {}, "تصريح دعم فني"),
-      h("p", { class: "muted" }, "صالح 6 ساعات على جهاز واحد بس."),
+      h("h2", {}, "تصريح دعم فني (6 ساعات)"),
       field("كود الجهاز", hw),
       h("div", { class: "checks col" }, ...boxes.map((b) => h("label", {}, b, ` ${SCOPE_LABELS[b.value]}`))),
       field("ملاحظة (حروف إنجليزي وأرقام)", note),

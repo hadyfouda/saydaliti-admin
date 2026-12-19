@@ -87,7 +87,7 @@ export async function renderDevices(root: HTMLElement, rerender: () => void): Pr
       const s = q.value.trim().toUpperCase();
       const rows = devices.filter((d) => !s || d.hardware_id.includes(s) || (d.tenant_id || "").includes(s) || (d.branch_code || "").includes(s));
       list.replaceChildren(...rows.map((d) => deviceCard(d, rerender)));
-      if (!rows.length) list.append(h("p", { class: "muted" }, "مفيش أجهزة متسجّلة لسه (الجهاز بيتسجّل لوحده أول ما يستخدم السحابة على v1.20+)."));
+      if (!rows.length) list.append(h("p", { class: "muted" }, "مفيش أجهزة متسجّلة لسه."));
     };
     q.addEventListener("input", draw);
     draw();
@@ -100,7 +100,6 @@ export async function renderDevices(root: HTMLElement, rerender: () => void): Pr
         "details",
         {},
         h("summary", {}, "جهاز مش في القايمة؟"),
-        h("p", { class: "muted small" }, "تقدر توقف جهاز قبل ما يتسجّل (مثلاً ترخيص اتسرّب) أو تفتح له التسجيل."),
         field("كود الجهاز", manual),
         h(
           "div",

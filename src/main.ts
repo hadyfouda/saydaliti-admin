@@ -116,7 +116,7 @@ async function render(): Promise<void> {
           h(
             "section",
             { class: "card" },
-            h("h2", {}, "سجل العمليات (مينفعش يتعدّل أو يتمسح)"),
+            h("h2", {}, "سجل العمليات"),
             ...rows.map((r) => h("div", { class: "row between small item" }, h("span", {}, fmtDateTime(r.at)), h("strong", {}, r.action), h("span", { dir: "ltr" }, r.hardware_id || ""))),
             rows.length ? null : h("p", { class: "muted" }, "فاضي.")
           )
