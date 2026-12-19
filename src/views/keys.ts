@@ -14,11 +14,6 @@ export async function renderKeys(root: HTMLElement, rerender: () => void): Promi
       "section",
       { class: "card" },
       h("h2", {}, "المفاتيح على الموبايل ده"),
-      h(
-        "p",
-        { class: "muted" },
-        "استورد LIC-k2.key.json و SUP-k2.key.json من فولدر developer_tools\\keys\\signing على اللابتوب (مرة واحدة). الملف بيفضل مشفّر بباسورد المفاتيح، والباسورد مش بيتحفظ في أي مكان."
-      ),
       field("ملف مفتاح (.key.json)", file),
       h(
         "button",
@@ -105,12 +100,5 @@ export async function renderKeys(root: HTMLElement, rerender: () => void): Promi
     list.append(row);
   }
   list.append(h("button", { class: "btn", onclick: () => (lockAll(), rerender()) }, "اقفل كل المفاتيح دلوقتي"));
-  list.append(
-    h(
-      "p",
-      { class: "muted small" },
-      "لو الموبايل ضاع: على اللابتوب شغّل rotate_keys promote LIC و promote SUP وطلّع إصدار جديد — المفاتيح اللي كانت على الموبايل بتبطل."
-    )
-  );
   root.append(list);
 }

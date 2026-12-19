@@ -26,8 +26,8 @@ export function renderAuth(root: HTMLElement, state: AuthState, done: () => void
             }
           },
         },
+        h("img", { class: "hero-logo", src: "./logo-hero.png", alt: "صيدليتي المطور", width: 132, height: 132, decoding: "async" }),
         h("h2", {}, "دخول المطوّر"),
-        h("p", { class: "muted" }, "حساب واحد بس على Supabase، والتسجيل الجديد مقفول."),
         field("الإيميل", email),
         field("الباسورد", password),
         btn
@@ -44,7 +44,7 @@ export function renderAuth(root: HTMLElement, state: AuthState, done: () => void
         const code = h("input", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6, dir: "ltr" });
         box.replaceChildren(
           h("h2", {}, "تفعيل كود الدخول (MFA)"),
-          h("p", {}, "افتح Google Authenticator أو Microsoft Authenticator وامسح الكود ده، أو اكتب المفتاح بإيدك:"),
+          h("p", {}, "امسح الكود من تطبيق Authenticator:"),
           h("img", { class: "qr", src: qr, alt: "QR" }),
           h("code", { class: "secret", dir: "ltr" }, secret),
           field("الكود اللي ظاهر في التطبيق", code),
