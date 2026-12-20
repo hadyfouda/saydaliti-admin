@@ -17,6 +17,8 @@ export interface LeadRow {
   governorate: string | null;
   branches: string | null;
   note: string | null;
+  /** «site» (saydaliti.site trial form) or «dawa_rx» (دليل الدواء: prescription-reading subscription) */
+  source?: string | null;
   status: LeadStatus;
   admin_note: string | null;
   contacted_at: string | null;

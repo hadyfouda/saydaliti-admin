@@ -6,6 +6,7 @@ import { compareClock, type ClockCheck } from "../core/clock";
 import type { ImportPlan } from "../core/importer";
 import { addOutbox, listOutbox, removeOutbox } from "./store";
 import { LEAD_STATUSES, type LeadStatus, type LeadRow } from "./leads-csv";
+import type { RxSubRow } from "./rx-subs";
 
 let client: SupabaseClient | null = null;
 export function sb(): SupabaseClient {
@@ -41,7 +42,7 @@ export { LEAD_STATUSES, LEAD_STATUS_LABELS, type LeadStatus, type LeadRow } from
 
 export async function listLeads(): Promise<LeadRow[]> {
   return arr<LeadRow>(
-    must(await sb().from("saydaliti_leads").select("id, created_at, pharmacy_name, contact_name, phone, governorate, branches, note, status, admin_note, contacted_at").order("created_at", { ascending: false }).limit(2000))
+    must(await sb().from("saydaliti_leads").select("id, created_at, pharmacy_name, contact_name, phone, governorate, branches, note, source, status, admin_note, contacted_at").order("created_at", { ascending: false }).limit(2000))
   );
 }
 
@@ -54,6 +55,31 @@ export async function updateLead(id: string, patch: { status?: LeadStatus; admin
   }
   if (patch.admin_note !== undefined) row.admin_note = patch.admin_note?.trim().slice(0, 1000) || null;
   must(await sb().from("saydaliti_leads").update(row).eq("id", id));
+}
+
+// ------------------------------------------------------------------------------------------------ prescription-reading subscriptions (Dec 20)
+// «دليل الدواء»: the code is made on this device (app/rx-subs.ts); only its hash + last 4 go up. No delete: «إيقاف».
+export { type RxSubRow } from "./rx-subs";
+
+export async function listRxSubs(): Promise<RxSubRow[]> {
+  return arr<RxSubRow>(
+    must(await sb().from("dawa_rx_subscriptions").select("id, code_hint, holder, phone, lead_id, starts_at, expires_at, daily_limit, revoked_at, note, created_at").order("created_at", { ascending: false }).limit(2000))
+  );
+}
+
+export async function issueRxSub(row: { code_hash: string; code_hint: string; holder: string; phone: string | null; lead_id: string | null; expires_at: string; daily_limit: number; note: string | null }): Promise<void> {
+  must(await sb().from("dawa_rx_subscriptions").insert(row));
+}
+
+export async function updateRxSub(id: string, patch: { expires_at?: string; daily_limit?: number; revoked_at?: string | null; note?: string | null }): Promise<void> {
+  must(await sb().from("dawa_rx_subscriptions").update(patch).eq("id", id));
+}
+
+/** readings per subscription today (counts only, from rx-read's counter) */
+export async function rxSubUsageToday(): Promise<Map<string, number>> {
+  const rows = arr<{ sub_id: string; day: string; n: number }>(must(await sb().rpc("dawa_rx_sub_usage", { p_days: 0 })));
+  const today = new Date().toISOString().slice(0, 10);
+  return new Map(rows.filter((r) => r.day === today).map((r) => [r.sub_id, r.n]));
 }
 
 // ------------------------------------------------------------------------------------------------ auth + MFA
