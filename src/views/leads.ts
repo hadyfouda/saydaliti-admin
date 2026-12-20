@@ -30,11 +30,20 @@ function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
   );
   const note = h("textarea", { rows: 2, maxlength: 1000, placeholder: "ملاحظتك (مش بتظهر لحد)" });
   note.value = r.admin_note ?? "";
-  const hello = `أهلاً${r.contact_name ? ` ${r.contact_name}` : ""}، معاك صيدليتي بخصوص طلب تجربة البرنامج لصيدلية ${r.pharmacy_name}.`;
+  // «دليل الدواء»: a request for a prescription-reading subscription (not a trial of the program)
+  const isDawa = r.source === "dawa_rx";
+  const hello = isDawa
+    ? `أهلاً${r.contact_name ? ` ${r.contact_name}` : ""}، معاك صيدليتي بخصوص طلب اشتراك قراءة الروشتة في دليل الدواء لصيدلية ${r.pharmacy_name}.`
+    : `أهلاً${r.contact_name ? ` ${r.contact_name}` : ""}، معاك صيدليتي بخصوص طلب تجربة البرنامج لصيدلية ${r.pharmacy_name}.`;
   return h(
     "div",
     { class: "item" },
-    h("div", { class: "row between" }, h("strong", {}, r.pharmacy_name), h("span", { class: `pill ${STATUS_PILL[r.status] ?? ""}` }, LEAD_STATUS_LABELS[r.status] ?? r.status)),
+    h(
+      "div",
+      { class: "row between" },
+      h("strong", {}, r.pharmacy_name),
+      h("span", { class: "row" }, isDawa ? h("span", { class: "pill warn" }, "دليل الدواء") : null, h("span", { class: `pill ${STATUS_PILL[r.status] ?? ""}` }, LEAD_STATUS_LABELS[r.status] ?? r.status))
+    ),
     h(
       "p",
       { class: "small muted" },
@@ -48,6 +57,7 @@ function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
       { class: "row" },
       h("a", { class: "btn small primary", href: whatsappLink(hello, r.phone), target: "_blank", rel: "noopener noreferrer" }, "واتساب"),
       h("a", { class: "btn small", href: `tel:${r.phone}`, dir: "ltr" }, r.phone),
+      isDawa ? h("a", { class: "btn small", href: `#rxsubs?lead=${encodeURIComponent(r.id)}` }, "اعمل اشتراك") : null,
       status
     ),
     h("div", { class: "row nowrap" }, note, h("button", {
@@ -74,7 +84,7 @@ export async function renderLeads(main: HTMLElement, rerender: () => void): Prom
     h(
       "section",
       { class: "card" },
-      h("h2", {}, "المهتمين — طلبات التجربة من saydaliti.site"),
+      h("h2", {}, "المهتمين — طلبات التجربة من saydaliti.site واشتراكات دليل الدواء"),
       h(
         "div",
         { class: "stats" },

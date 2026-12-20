@@ -13,6 +13,7 @@ import { renderHome } from "./views/home";
 import { renderKeys } from "./views/keys";
 import { renderLeads } from "./views/leads";
 import { renderLicenses } from "./views/licenses";
+import { renderRxSubs } from "./views/rxsubs";
 import { renderSupport } from "./views/support";
 
 const TABS: { id: string; label: string; cloud: boolean }[] = [
@@ -22,6 +23,7 @@ const TABS: { id: string; label: string; cloud: boolean }[] = [
   { id: "devices", label: "الأجهزة", cloud: true },
   { id: "customers", label: "العملاء", cloud: true },
   { id: "leads", label: "المهتمين", cloud: true },
+  { id: "rxsubs", label: "اشتراكات الروشتة", cloud: true },
   { id: "keys", label: "المفاتيح", cloud: false },
   { id: "log", label: "السجل", cloud: true },
 ];
@@ -109,6 +111,9 @@ async function render(): Promise<void> {
         break;
       case "leads":
         await renderLeads(main, () => void render());
+        break;
+      case "rxsubs":
+        await renderRxSubs(main, params, () => void render());
         break;
       case "keys":
         await renderKeys(main, () => void render());
