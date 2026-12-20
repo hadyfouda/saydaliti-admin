@@ -64,5 +64,5 @@ export const RX_SUB_STATE_LABELS: Record<RxSubState, string> = { active: "شغّ
 /** the WhatsApp message with the code (the developer presses send in WhatsApp; nothing is sent from here) */
 export function subMessage(code: string, holder: string, expiresIso: string): string {
   const end = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium" }).format(new Date(expiresIso));
-  return `أهلاً، ده كود اشتراك قراءة الروشتة في دليل الدواء لـ ${holder}:\n${code}\n\nافتح ${DAWA_URL}، صوّر الروشتة، ودوس «عندك كود اشتراك؟» واكتب الكود مرة واحدة.\nالاشتراك شغّال لحد ${end}.`;
+  return `أهلاً، ده كود اشتراك قراءة الروشتة في دليل الدواء لـ ${holder}:\n${code}\n\nافتح ${DAWA_URL}، دوس «اقرأ روشتة» وصوّر الروشتة، واكتب الكود مرة واحدة في خانة «كود الاشتراك».\nالاشتراك شغّال لحد ${end}.`;
 }
