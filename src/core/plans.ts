@@ -2,12 +2,12 @@
 // Days are counted on the CAIRO calendar (the customers' day), not UTC.
 import { CODE_RE, dateToDays, FALLBACK_HARDWARE_ID, HW_RE, normalizeHardwareId } from "./codec";
 
-export const PLAN_DAYS = Object.freeze({ trial: 14, monthly: 30, quarterly: 90, semiannual: 180, annual: 365 } as const);
+export const PLAN_DAYS = Object.freeze({ trial: 30, monthly: 30, quarterly: 90, semiannual: 180, annual: 365 } as const);
 export const PLANS = ["trial", "monthly", "quarterly", "semiannual", "annual", "lifetime", "custom"] as const;
 export type Plan = (typeof PLANS)[number];
 export const ADDONS = ["ai", "cloud", "einvoice"] as const;
 export const PLAN_LABELS: Record<Plan, string> = {
-  trial: "تجربة (14 يوم)",
+  trial: "تجربة (30 يوم)",
   monthly: "شهري",
   quarterly: "3 شهور",
   semiannual: "6 شهور",
