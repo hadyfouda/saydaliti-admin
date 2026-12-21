@@ -1,4 +1,5 @@
 // صيدليتي — برنامج المطوّر: «المهتمين» — طلبات التجربة اللي جاية من الموقع التسويقي (saydaliti.site).
+// Requests from دليل الدواء (source «dawa_rx») show in the tab «دليل الدواء» instead (Dec 21), with the same card.
 // Read + status + a private note; a WhatsApp / call button per request. No delete (a sales record).
 import { LEAD_STATUSES, LEAD_STATUS_LABELS, listLeads, updateLead, type LeadRow, type LeadStatus } from "../app/cloud";
 import { leadsCsv } from "../app/leads-csv";
@@ -7,7 +8,7 @@ import { download, errorText, fmtAgo, fmtDateTime, h, toast, whatsappLink } from
 const STATUS_PILL: Record<LeadStatus, string> = { new: "warn", contacted: "", trial: "ok", customer: "ok", not_interested: "bad" };
 let filter: LeadStatus | "all" = "all";
 
-function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
+export function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
   const status = h(
     "select",
     {
@@ -75,7 +76,9 @@ function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
 }
 
 export async function renderLeads(main: HTMLElement, rerender: () => void): Promise<void> {
-  const rows = await listLeads();
+  const all = await listLeads();
+  const rows = all.filter((r) => r.source !== "dawa_rx");
+  const dawa = all.length - rows.length;
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length])) as Record<LeadStatus, number>;
   const shown = filter === "all" ? rows : rows.filter((r) => r.status === filter);
   const chip = (id: LeadStatus | "all", label: string) =>
@@ -84,7 +87,8 @@ export async function renderLeads(main: HTMLElement, rerender: () => void): Prom
     h(
       "section",
       { class: "card" },
-      h("h2", {}, "المهتمين — طلبات التجربة من saydaliti.site واشتراكات دليل الدواء"),
+      h("h2", {}, "المهتمين — طلبات التجربة من saydaliti.site"),
+      dawa ? h("p", { class: "small muted" }, `طلبات دليل الدواء (${dawa}) في تبويب `, h("a", { href: "#dawa" }, "دليل الدواء"), ".") : null,
       h(
         "div",
         { class: "stats" },
