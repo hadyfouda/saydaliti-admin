@@ -8,6 +8,7 @@ import { brandBlock, errorText, fmtDateTime, h, toast } from "./app/ui";
 import { installButton, reloadButton } from "./app/install";
 import { renderAuth } from "./views/auth";
 import { renderCustomers } from "./views/customers";
+import { renderDawa } from "./views/dawa";
 import { renderDevices } from "./views/devices";
 import { renderHome } from "./views/home";
 import { renderKeys } from "./views/keys";
@@ -23,6 +24,7 @@ const TABS: { id: string; label: string; cloud: boolean }[] = [
   { id: "devices", label: "الأجهزة", cloud: true },
   { id: "customers", label: "العملاء", cloud: true },
   { id: "leads", label: "المهتمين", cloud: true },
+  { id: "dawa", label: "دليل الدواء", cloud: true },
   { id: "rxsubs", label: "اشتراكات الروشتة", cloud: true },
   { id: "keys", label: "المفاتيح", cloud: false },
   { id: "log", label: "السجل", cloud: true },
@@ -111,6 +113,9 @@ async function render(): Promise<void> {
         break;
       case "leads":
         await renderLeads(main, () => void render());
+        break;
+      case "dawa":
+        await renderDawa(main, () => void render());
         break;
       case "rxsubs":
         await renderRxSubs(main, params, () => void render());

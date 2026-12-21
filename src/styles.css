@@ -24,6 +24,8 @@ textarea.token { font-family: ui-monospace, Consolas, monospace; font-size: .8re
 .stat b { display: block; font-size: 1.5rem; color: var(--primary); }
 .stat.warn b { color: var(--warn); }
 .stat.bad b { color: var(--danger); }
+.stats + .stats { margin-top: 8px; }
+a.stat { text-decoration: none; }
 .qr { display: block; width: 200px; height: 200px; margin: 10px auto; background: #fff; padding: 8px; border-radius: 12px; }
 .secret { display: block; text-align: center; word-break: break-all; margin-bottom: 10px; }
 progress { width: 100%; accent-color: var(--brand); }

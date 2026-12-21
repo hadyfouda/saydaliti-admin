@@ -83,6 +83,28 @@ export async function rxSubUsageToday(): Promise<Map<string, number>> {
 }
 
 // ------------------------------------------------------------------------------------------------ auth + MFA
+// ------------------------------------------------------------------------------------------------ دليل الدواء: الأجهزة (Dec 21)
+// Counts only (dawa_device_stats(), admin + MFA): devices that opened / installed the guide (dawa.saydaliti.site).
+export interface DawaStats {
+  today: string;
+  since: string | null;
+  total: number;
+  installed: number;
+  active_today: number;
+  active_7: number;
+  active_30: number;
+  new_today: number;
+  new_7: number;
+  returning: number;
+  platforms: { platform: "android" | "ios" | "desktop" | "other"; total: number; installed: number }[];
+  daily: { day: string; new: number; installs: number }[];
+}
+
+export async function dawaDeviceStats(days = 14): Promise<DawaStats | null> {
+  const v = must(await sb().rpc("dawa_device_stats", { p_days: days })) as DawaStats | null;
+  return v && typeof v === "object" ? { ...v, platforms: arr(v.platforms), daily: arr(v.daily) } : null;
+}
+
 export type AuthState =
   | { stage: "signed_out" }
   | { stage: "mfa_enroll" }
