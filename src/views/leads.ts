@@ -4,9 +4,28 @@
 import { LEAD_STATUSES, LEAD_STATUS_LABELS, listLeads, updateLead, type LeadRow, type LeadStatus } from "../app/cloud";
 import { leadsCsv } from "../app/leads-csv";
 import { download, errorText, fmtAgo, fmtDateTime, h, toast, whatsappLink } from "../app/ui";
+import { sendDownloadLink } from "./downloads";
 
 const STATUS_PILL: Record<LeadStatus, string> = { new: "warn", contacted: "", trial: "ok", customer: "ok", not_interested: "bad" };
 let filter: LeadStatus | "all" = "all";
+
+/** makes the customer's private download link right away (a week, 6 downloads) and shows it once, with WhatsApp */
+function downloadButton(r: LeadRow): HTMLButtonElement {
+  const b = h("button", {
+    class: "btn small",
+    onclick: async () => {
+      b.disabled = true; // one press = one link
+      try {
+        await sendDownloadLink({ holder: r.pharmacy_name, phone: r.phone, leadId: r.id });
+      } catch (ex) {
+        toast(errorText(ex), "error");
+      } finally {
+        b.disabled = false;
+      }
+    },
+  }, "ابعت لينك التحميل");
+  return b;
+}
 
 export function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
   const status = h(
@@ -58,7 +77,7 @@ export function leadCard(r: LeadRow, rerender: () => void): HTMLElement {
       { class: "row" },
       h("a", { class: "btn small primary", href: whatsappLink(hello, r.phone), target: "_blank", rel: "noopener noreferrer" }, "واتساب"),
       h("a", { class: "btn small", href: `tel:${r.phone}`, dir: "ltr" }, r.phone),
-      isDawa ? h("a", { class: "btn small", href: `#rxsubs?lead=${encodeURIComponent(r.id)}` }, "اعمل اشتراك") : null,
+      isDawa ? h("a", { class: "btn small", href: `#rxsubs?lead=${encodeURIComponent(r.id)}` }, "اعمل اشتراك") : downloadButton(r),
       status
     ),
     h("div", { class: "row nowrap" }, note, h("button", {

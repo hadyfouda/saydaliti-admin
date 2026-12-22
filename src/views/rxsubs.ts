@@ -6,9 +6,9 @@ import { addMonths, makeSubCode, RX_SUB_DAILY_DEFAULT, RX_SUB_PLANS, RX_SUB_STAT
 import { confirmAction, copyText, errorText, field, fmtDateTime, h, modal, toast, whatsappLink } from "../app/ui";
 
 const STATE_PILL: Record<RxSubState, string> = { active: "ok", not_started: "warn", expired: "bad", revoked: "bad" };
-const PHONE_RE = /^01[0125][0-9]{8}$/;
+export const PHONE_RE = /^01[0125][0-9]{8}$/;
 
-function toEgyptMobile(v: string): string {
+export function toEgyptMobile(v: string): string {
   const d = v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, "");
   return d.startsWith("20") && d.length === 12 ? "0" + d.slice(2) : d;
 }

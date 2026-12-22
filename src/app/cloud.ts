@@ -7,6 +7,7 @@ import type { ImportPlan } from "../core/importer";
 import { addOutbox, listOutbox, removeOutbox } from "./store";
 import { LEAD_STATUSES, type LeadStatus, type LeadRow } from "./leads-csv";
 import type { RxSubRow } from "./rx-subs";
+import type { LinkRow } from "./download-rules";
 
 let client: SupabaseClient | null = null;
 export function sb(): SupabaseClient {
@@ -80,6 +81,41 @@ export async function rxSubUsageToday(): Promise<Map<string, number>> {
   const rows = arr<{ sub_id: string; day: string; n: number }>(must(await sb().rpc("dawa_rx_sub_usage", { p_days: 0 })));
   const today = new Date().toISOString().slice(0, 10);
   return new Map(rows.filter((r) => r.day === today).map((r) => [r.sub_id, r.n]));
+}
+
+// ------------------------------------------------------------------------------------------------ private download links (Dec 22)
+// download.saydaliti.site: the code is made on this device (app/download-rules.ts); only its hash + last 4 go up.
+// The counters are written by the `download` function only. No delete: «إيقاف».
+export interface DownloadLinkRow extends LinkRow {
+  id: string;
+  code_hint: string;
+  holder: string;
+  phone: string | null;
+  lead_id: string | null;
+  first_opened_at: string | null;
+  last_download_at: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export async function listDownloadLinks(): Promise<DownloadLinkRow[]> {
+  return arr<DownloadLinkRow>(
+    must(
+      await sb()
+        .from("saydaliti_download_links")
+        .select("id, code_hint, holder, phone, lead_id, expires_at, max_downloads, windows_count, android_count, first_opened_at, last_download_at, revoked_at, note, created_at")
+        .order("created_at", { ascending: false })
+        .limit(2000)
+    )
+  );
+}
+
+export async function issueDownloadLink(row: { code_hash: string; code_hint: string; holder: string; phone: string | null; lead_id: string | null; expires_at: string; max_downloads: number; note: string | null }): Promise<void> {
+  must(await sb().from("saydaliti_download_links").insert(row));
+}
+
+export async function updateDownloadLink(id: string, patch: { expires_at?: string; max_downloads?: number; revoked_at?: string | null }): Promise<void> {
+  must(await sb().from("saydaliti_download_links").update(patch).eq("id", id));
 }
 
 // ------------------------------------------------------------------------------------------------ auth + MFA
