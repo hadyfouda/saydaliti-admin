@@ -17,6 +17,12 @@ textarea.token { font-family: ui-monospace, Consolas, monospace; font-size: .8re
 .pill.active, .pill.lifetime { color: var(--ok); border-color: var(--ok); }
 .pill.expiring_soon { color: var(--warn); border-color: var(--warn); }
 .pill.expired, .pill.needs_reissue { color: var(--danger); border-color: var(--danger); }
+.tab-count { display: inline-block; min-width: 20px; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: #b3261e; color: #fff; font-size: .75rem; font-weight: 700; line-height: 20px; text-align: center; }
+.reminder .device { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.reminder { margin-bottom: 10px; }
+.reminder .device:nth-child(2) { border-top: 0; }
+.reminder .device p { margin: 0; }
+.reminder .actions { margin-top: 8px; align-items: center; }
 .info-line { min-height: 3.2em; margin: 0 0 8px; }
 .result { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }

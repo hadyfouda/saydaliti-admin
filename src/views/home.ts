@@ -1,20 +1,75 @@
-// صيدليتي — برنامج المطوّر: the first screen — what needs action today (+ the app icon badge).
-import { formatYmd, licenseStatus, STATUS_LABELS } from "../core/plans";
-import { EXPIRING_SOON_DAYS } from "../config";
-import { adminDevices, flushOutbox, listCustomers, listLicenses } from "../app/cloud";
+// صيدليتي — برنامج المطوّر: the first screen — the pharmacies to remind today, then the numbers and the keys.
+import { deviceName, lineText, remindedText, reminderDetail, reminderMessage, type ReminderGroup } from "../core/reminders";
+import { STATUS_LABELS } from "../core/plans";
+import { audit, flushOutbox } from "../app/cloud";
+import { loadReminders } from "../app/reminder-count";
 import { isUnlocked } from "../app/session";
 import { listOutbox } from "../app/store";
-import { errorText, h, whatsappLink } from "../app/ui";
-import { currentLicenses, isTrustedKid } from "./licenses";
+import { errorText, h, toast, whatsappLink } from "../app/ui";
 
-export function setBadge(n: number): void {
-  const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
-  try {
-    if (n > 0) void nav.setAppBadge?.(n);
-    else void nav.clearAppBadge?.();
-  } catch {
-    // not supported on this browser
-  }
+/** Two taps on the same button (WhatsApp did not open the first time) = one line in the log. */
+const SAME_REMINDER_MS = 10 * 60 * 1000;
+
+function renewRoute(g: ReminderGroup, hardwareId: string): string {
+  const q = new URLSearchParams({ hw: hardwareId });
+  if (g.customer) q.set("customer", g.customer.id);
+  return `licenses?${q.toString()}`;
+}
+
+function deviceRow(g: ReminderGroup, i: number, go: (route: string) => void): HTMLElement {
+  const l = g.lines[i];
+  return h(
+    "div",
+    { class: "device" },
+    h(
+      "p",
+      { class: "small" },
+      `${deviceName(l.deviceType)} `,
+      h("span", { dir: "ltr" }, l.hardwareId),
+      l.plan === "trial" ? " (تجربة)" : null,
+      h("br"),
+      lineText(l)
+    ),
+    h("button", { class: "btn small", onclick: () => go(renewRoute(g, l.hardwareId)) }, "جدّد")
+  );
+}
+
+function reminderCard(g: ReminderGroup, go: (route: string) => void): HTMLElement {
+  const worst = g.lines[0].status;
+  const reminded = h("span", { class: "muted small" });
+  let lastMs = g.remindedAtMs;
+  let missing = g.notReminded;
+  const paint = () => {
+    reminded.textContent = lastMs === null ? "لسه ما فكّرتوش" : `${remindedText(lastMs, Date.now())}${missing ? ` (من غير ${missing} من الأجهزة)` : ""}`;
+  };
+  paint();
+  const onSend = async () => {
+    const nowMs = Date.now();
+    if (lastMs !== null && !missing && nowMs - lastMs < SAME_REMINDER_MS) return;
+    lastMs = nowMs;
+    missing = 0;
+    paint();
+    try {
+      await audit("renewal_reminder", g.lines.length === 1 ? g.lines[0].hardwareId : null, reminderDetail(g));
+    } catch (e) {
+      toast(`التذكير ما اتسجّلش: ${errorText(e)}`, "error");
+    }
+  };
+  const phone = g.customer?.phone?.trim();
+  return h(
+    "div",
+    { class: "item reminder" },
+    h("div", { class: "row between" }, h("strong", {}, g.customer?.name || "جهاز من غير عميل"), h("span", { class: `pill ${worst}` }, STATUS_LABELS[worst])),
+    ...g.lines.map((_, i) => deviceRow(g, i, go)),
+    phone
+      ? h(
+          "div",
+          { class: "row actions" },
+          h("a", { class: "btn small primary", href: whatsappLink(reminderMessage(g), phone), target: "_blank", rel: "noopener noreferrer", onclick: () => void onSend() }, "فكّره واتساب"),
+          reminded
+        )
+      : h("p", { class: "warn small" }, g.customer ? "مفيش رقم تليفون للعميل ده. ضيفه من تبويب «العملاء»." : "الترخيص ده مش مربوط بعميل، فمفيش رقم نبعتله.")
+  );
 }
 
 export async function renderHome(root: HTMLElement, cloudReady: boolean, go: (route: string) => void): Promise<void> {
@@ -25,64 +80,44 @@ export async function renderHome(root: HTMLElement, cloudReady: boolean, go: (ro
     h("p", {}, `التراخيص: ${isUnlocked("LIC") ? "مفتوح ✓" : "مقفول"} — تصاريح الدعم: ${isUnlocked("SUP") ? "مفتوح ✓" : "مقفول"}`),
     h("button", { class: "btn small", onclick: () => go("keys") }, "المفاتيح")
   );
-  root.append(keys);
   if (!cloudReady) {
+    root.append(keys);
     const pending = (await listOutbox()).length;
-    root.append(h("section", { class: "card" }, h("p", { class: "warn" }, `مش داخل على السحابة.${pending ? ` في ${pending} عملية مستنية تتسجّل.` : ""}`)));
+    root.append(h("section", { class: "card" }, h("p", { class: "warn" }, `مش داخل على السحابة، فتنبيهات الاشتراكات مش ظاهرة.${pending ? ` في ${pending} عملية مستنية تتسجّل.` : ""}`)));
     return;
   }
-  const box = h("section", { class: "card" }, h("p", { class: "muted" }, "بيحمّل…"));
-  root.append(box);
+  const alerts = h("section", { class: "card" }, h("p", { class: "muted" }, "بيحمّل…"));
+  const numbers = h("section", { class: "card", hidden: true });
+  root.append(alerts, numbers, keys);
   try {
     const left = await flushOutbox();
-    const [customers, licenses, devices] = await Promise.all([listCustomers(), listLicenses(), adminDevices()]);
-    const byId = new Map(customers.map((c) => [c.id, c]));
-    const nowMs = Date.now();
-    const alerts = currentLicenses(licenses)
-      .map((l) => ({ l, st: licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: EXPIRING_SOON_DAYS }) }))
-      .filter(({ st }) => st.status === "expired" || st.status === "expiring_soon" || st.status === "needs_reissue")
-      .sort((a, b) => (a.st.daysLeft ?? -9999) - (b.st.daysLeft ?? -9999));
-    setBadge(alerts.length);
+    const { customers, devices, reminders, nowMs } = await loadReminders();
+    const { due, old } = reminders;
     const revoked = devices.filter((d) => d.revoked_at).length;
     const aiTotal = devices.reduce((n, d) => n + (Number(d.ai_used) || 0), 0);
     const silent = devices.filter((d) => !d.revoked_at && d.last_seen_at && nowMs - Date.parse(d.last_seen_at) > 7 * 86_400_000).length;
-    box.replaceChildren(
+    alerts.replaceChildren(
+      h("h2", {}, due.length ? `تنبيهات الاشتراكات (${due.length})` : "تنبيهات الاشتراكات"),
+      ...due.map((g) => reminderCard(g, go)),
+      due.length ? "" : h("p", { class: "ok" }, "مفيش حد محتاج تذكير دلوقتي ✓"),
+      old.length
+        ? h("details", {}, h("summary", {}, `قديم: خلص من أكتر من 30 يوم (${old.length})`), ...old.map((g) => reminderCard(g, go)))
+        : ""
+    );
+    numbers.replaceChildren(
       h(
         "div",
         { class: "stats" },
         h("div", { class: "stat" }, h("b", {}, String(customers.length)), "عميل"),
         h("div", { class: "stat" }, h("b", {}, String(devices.length)), "جهاز على السحابة"),
-        h("div", { class: `stat ${alerts.length ? "warn" : ""}` }, h("b", {}, String(alerts.length)), "محتاج متابعة"),
         h("div", { class: "stat" }, h("b", {}, String(aiTotal)), "طلب AI الشهر ده"),
         revoked ? h("div", { class: "stat bad" }, h("b", {}, String(revoked)), "جهاز موقوف") : null,
         silent ? h("div", { class: "stat warn" }, h("b", {}, String(silent)), "جهاز ما ظهرش من أسبوع") : null
       ),
-      left ? h("p", { class: "warn small" }, `${left} عملية لسه ما اتسجّلتش في السحابة.`) : "",
-      h("h3", {}, "تنبيهات الاشتراكات"),
-      ...alerts.map(({ l, st }) => {
-        const c = byId.get(l.customer_id || "");
-        const msg =
-          st.status === "expired"
-            ? `أهلاً ${c?.pharmacist_name || ""}، اشتراك صيدليتي على الجهاز ${l.hardware_id} انتهى يوم ${formatYmd(l.expiry)}. تحب نجدده؟`
-            : st.status === "expiring_soon"
-              ? `أهلاً ${c?.pharmacist_name || ""}، اشتراك صيدليتي على الجهاز ${l.hardware_id} هينتهي يوم ${formatYmd(l.expiry)} (باقي ${st.daysLeft} يوم). تحب نجدده؟`
-              : `أهلاً ${c?.pharmacist_name || ""}، محتاجين نبعتلك ترخيص صيدليتي جديد للجهاز ${l.hardware_id} (تحديث الأمان v1.20).`;
-        return h(
-          "div",
-          { class: "item" },
-          h("div", { class: "row between" }, h("strong", {}, c?.name || l.hardware_id), h("span", { class: `pill ${st.status}` }, STATUS_LABELS[st.status])),
-          h("p", { class: "small" }, `${l.hardware_id} — ${formatYmd(l.expiry)}${st.daysLeft !== null ? ` — ${st.daysLeft >= 0 ? `باقي ${st.daysLeft} يوم` : `من ${-st.daysLeft} يوم`}` : ""}`),
-          h(
-            "div",
-            { class: "row" },
-            c?.phone ? h("a", { class: "btn small", href: whatsappLink(msg, c.phone), target: "_blank", rel: "noopener noreferrer" }, "ابعتله واتساب") : null,
-            h("button", { class: "btn small primary", onclick: () => go(`licenses?hw=${encodeURIComponent(l.hardware_id)}`) }, "جدّد")
-          )
-        );
-      }),
-      alerts.length ? "" : h("p", { class: "ok" }, "كل الاشتراكات تمام ✓")
+      left ? h("p", { class: "warn small" }, `${left} عملية لسه ما اتسجّلتش في السحابة.`) : ""
     );
+    numbers.hidden = false;
   } catch (e) {
-    box.replaceChildren(h("p", { class: "error" }, errorText(e)));
+    alerts.replaceChildren(h("h2", {}, "تنبيهات الاشتراكات"), h("p", { class: "error" }, errorText(e)));
   }
 }

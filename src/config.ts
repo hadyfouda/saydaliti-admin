@@ -10,5 +10,3 @@ export const IDLE_LOCK_MS = 5 * 60 * 1000;
 export const HIDDEN_LOCK_MS = 60 * 1000;
 /** Refuse to sign when the phone clock is this far from the server clock. */
 export const MAX_CLOCK_SKEW_MS = 10 * 60 * 1000;
-/** «قرب ينتهي» = this many days or fewer left. */
-export const EXPIRING_SOON_DAYS = 15;

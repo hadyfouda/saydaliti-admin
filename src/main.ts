@@ -5,6 +5,7 @@ import { APP_VERSION } from "./config";
 import { authState, listAudit, signOut, type AuthState } from "./app/cloud";
 import { installAutoLock, lockAll, onLockChange, unlockedPurposes } from "./app/session";
 import { brandBlock, errorText, fmtDateTime, h, toast } from "./app/ui";
+import { onReminderCount, refreshReminderCount, reminderCount, resetReminderCount } from "./app/reminder-count";
 import { installButton, reloadButton } from "./app/install";
 import { renderAuth } from "./views/auth";
 import { renderCustomers } from "./views/customers";
@@ -55,6 +56,15 @@ async function refreshAuth(): Promise<void> {
   }
 }
 
+/** «الرئيسية» carries the number of pharmacies waiting for a reminder, on every screen. */
+function paintReminderCount(): void {
+  const link = app.querySelector<HTMLAnchorElement>('nav.tabs a[href="#home"]');
+  if (!link) return;
+  link.querySelector(".tab-count")?.remove();
+  const n = reminderCount();
+  if (n) link.append(h("span", { class: "tab-count", "aria-label": `${n} محتاجين متابعة` }, n > 99 ? "99+" : String(n)));
+}
+
 async function render(): Promise<void> {
   const { id, params } = route();
   const ready = auth.stage === "ready";
@@ -70,12 +80,14 @@ async function render(): Promise<void> {
       reloadButton(),
       h("span", { class: `pill ${open.length ? "ok" : ""}`, title: "المفاتيح" }, open.length ? `🔓 ${open.join(" + ")}` : "🔒"),
       open.length ? h("button", { class: "btn small", onclick: () => lockAll() }, "اقفل") : null,
-      ready ? h("button", { class: "btn small ghost", onclick: async () => (await signOut(), await refreshAuth(), void render()) }, "خروج") : null
+      ready ? h("button", { class: "btn small ghost", onclick: async () => (await signOut(), resetReminderCount(), await refreshAuth(), void render()) }, "خروج") : null
     )
   );
   const nav = h("nav", { class: "tabs" }, ...TABS.map((t) => h("a", { href: `#${t.id}`, class: t.id === id ? "active" : "" }, t.label)));
   const main = h("main", {});
   app.replaceChildren(header, nav, main);
+  paintReminderCount();
+  if (ready && id !== "home") void refreshReminderCount(); // the home screen counts by itself
 
   const tab = TABS.find((t) => t.id === id)!;
   if (tab.cloud && !ready) {
@@ -151,8 +163,14 @@ async function render(): Promise<void> {
 async function start(): Promise<void> {
   installAutoLock();
   onLockChange(() => void render());
+  onReminderCount(paintReminderCount);
   window.addEventListener("hashchange", () => void render());
   window.addEventListener("online", async () => (await refreshAuth(), void render()));
+  // the app stays open on the phone for days: back to it → today's days and number (the list stays if there is no net)
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || auth.stage !== "ready") return;
+    if ((await refreshReminderCount()) && route().id === "home") void render();
+  });
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => undefined);
   }

@@ -1,7 +1,7 @@
 // صيدليتي — برنامج المطوّر: issue a license (new / renew / change packages) + inspect a pasted license.
 import { KEY_SETS, inspectLicense, normalizeHardwareId, signLicense, tokenFingerprint } from "../core/codec";
 import { expiryForPlan, FEATURE_LABELS, formatYmd, licenseStatus, normalizeFeatures, PLAN_LABELS, PLANS, STATUS_LABELS, validateLicenseForm } from "../core/plans";
-import { EXPIRING_SOON_DAYS } from "../config";
+import { soonDaysFor } from "../core/reminders";
 import { audit, listCustomers, listLicenses, recordLicense, type CustomerRow, type LicenseRow } from "../app/cloud";
 import { signingKey } from "../app/session";
 import { errorText, field, h, toast } from "../app/ui";
@@ -61,7 +61,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       info.textContent = "جهاز جديد.";
       return;
     }
-    const st = licenseStatus(cur.expiry, Date.now(), { trusted: isTrustedKid(cur.kid), soonDays: EXPIRING_SOON_DAYS });
+    const st = licenseStatus(cur.expiry, Date.now(), { trusted: isTrustedKid(cur.kid), soonDays: soonDaysFor(cur) });
     info.textContent = `الترخيص الحالي: ${formatYmd(cur.expiry)} — ${STATUS_LABELS[st.status]}. التجديد بيكمّل من بعد آخر يوم لو لسه شغال.`;
     tier.value = cur.features.includes("pro") ? "pro" : "base";
     ai.checked = cur.features.includes("ai");
@@ -210,7 +210,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       const s = q.value.trim().toUpperCase();
       const nowMs = Date.now();
       const rows = latest
-        .map((l) => ({ l, st: licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: EXPIRING_SOON_DAYS }) }))
+        .map((l) => ({ l, st: licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: soonDaysFor(l) }) }))
         .filter(({ l }) => !s || l.hardware_id.includes(s) || (l.tenant_id || "").includes(s) || (byCustomer.get(l.customer_id || "") || "").toUpperCase().includes(s))
         .sort((a, b) => (a.st.daysLeft ?? 99999) - (b.st.daysLeft ?? 99999));
       listBox.replaceChildren(

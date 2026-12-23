@@ -89,7 +89,10 @@ export async function copyText(text: string): Promise<void> {
 
 /** WhatsApp share link (opens the app; nothing is sent by this page). */
 export function whatsappLink(text: string, phone?: string | null): string {
-  const digits = String(phone || "").replace(/\D/g, "");
+  const digits = String(phone || "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)) // a number typed with Arabic digits
+    .replace(/\D/g, "")
+    .replace(/^00/, "");
   const intl = digits.startsWith("0") ? "2" + digits : digits; // Egyptian 01xxxxxxxxx → 201xxxxxxxxx
   return `https://wa.me/${intl.length >= 11 ? intl : ""}?text=${encodeURIComponent(text)}`;
 }

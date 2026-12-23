@@ -2,7 +2,7 @@
 import { toCsv } from "../core/csv";
 import { planImport } from "../core/importer";
 import { FEATURE_LABELS, formatYmd, licenseStatus, PLAN_LABELS, STATUS_LABELS } from "../core/plans";
-import { EXPIRING_SOON_DAYS } from "../config";
+import { soonDaysFor } from "../core/reminders";
 import { addPayment, deleteCustomer, deletePayment, listCustomers, listLicenses, listPayments, runImport, saveCustomer, type CustomerRow, type LicenseRow, type PaymentRow } from "../app/cloud";
 import { confirmAction, download, errorText, field, h, modal, toast, whatsappLink } from "../app/ui";
 import { currentLicenses, isTrustedKid } from "./licenses";
@@ -77,7 +77,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
       ...rows.map((c) => {
         const mine = latest.filter((l) => l.customer_id === c.id);
         const paid = payments.filter((p) => p.customer_id === c.id).reduce((n, p) => n + Number(p.amount), 0);
-        const statuses = mine.map((l) => licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: EXPIRING_SOON_DAYS }));
+        const statuses = mine.map((l) => licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: soonDaysFor(l) }));
         const worst = statuses.find((x) => x.status === "expired") || statuses.find((x) => x.status === "needs_reissue") || statuses.find((x) => x.status === "expiring_soon");
         const details = h("details", {});
         details.append(
@@ -87,7 +87,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
           c.notes ? h("p", { class: "muted small" }, c.notes) : "",
           h("h4", {}, "الأجهزة"),
           ...mine.map((l) => {
-            const st = licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: EXPIRING_SOON_DAYS });
+            const st = licenseStatus(l.expiry, nowMs, { trusted: isTrustedKid(l.kid), soonDays: soonDaysFor(l) });
             return h(
               "div",
               { class: "row between small" },
@@ -235,7 +235,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
             const byId = new Map(customers.map((c) => [c.id, c]));
             const rows = latest.map((l) => {
               const c = byId.get(l.customer_id || "");
-              const st = licenseStatus(l.expiry, Date.now(), { trusted: isTrustedKid(l.kid), soonDays: EXPIRING_SOON_DAYS });
+              const st = licenseStatus(l.expiry, Date.now(), { trusted: isTrustedKid(l.kid), soonDays: soonDaysFor(l) });
               return {
                 customer: c?.name || "",
                 phone: c?.phone || "",

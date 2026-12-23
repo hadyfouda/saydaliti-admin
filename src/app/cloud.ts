@@ -357,7 +357,8 @@ export async function deletePayment(id: string): Promise<void> {
 
 export type AuditAction =
   | "license_issue" | "support_pass" | "device_reset" | "device_revoke" | "device_unrevoke"
-  | "customer_save" | "customer_delete" | "payment_add" | "payment_delete" | "import" | "key_import";
+  | "customer_save" | "customer_delete" | "payment_add" | "payment_delete" | "import" | "key_import"
+  | "renewal_reminder";
 
 /** Append-only log. Offline / failed → outbox (an action must never be lost from the log). */
 export async function audit(action: AuditAction, hardwareId: string | null, detail: Record<string, unknown> = {}): Promise<void> {
@@ -373,6 +374,13 @@ export async function audit(action: AuditAction, hardwareId: string | null, deta
 
 export async function listAudit(limit = 100): Promise<Array<{ id: number; at: string; action: string; hardware_id: string | null; detail: Record<string, unknown> }>> {
   return arr(must(await sb().from("saydaliti_admin_audit").select("id, at, action, hardware_id, detail").order("at", { ascending: false }).limit(limit)));
+}
+
+/** The renewal reminders already sent (for «فكّرته»), newest first. */
+export async function listReminders(): Promise<Array<{ at: string; detail: Record<string, unknown> }>> {
+  return arr(
+    must(await sb().from("saydaliti_admin_audit").select("at, detail").eq("action", "renewal_reminder").order("at", { ascending: false }).limit(1000))
+  );
 }
 
 /** Sends what was made offline. Returns how many items are still waiting. */
