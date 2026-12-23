@@ -29,13 +29,19 @@ export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
 
+/** v1.32: the name «صيدليتي» carries the small «foudio» mark above its last letter, as in the logo (a pharmacy's own name does not). */
+function brandName(name: string): HTMLElement {
+  if (name !== "صيدليتي") return h("span", { class: "brand-name" }, name);
+  return h("span", { class: "brand-name wm" }, name, h("img", { class: "fd", src: "./foudio-white.png", alt: "", width: 43, height: 9, decoding: "async" }));
+}
+
 /** v1.31: the header's brand block — logo mark + name + a small second line (text or a live element). */
 export function brandBlock(name: string, sub: Node | string): HTMLElement {
   return h(
     "div",
     { class: "brand" },
     h("img", { src: "./logo-mark.png", alt: "", width: 38, height: 38, decoding: "async" }),
-    h("span", { class: "brand-text" }, h("span", { class: "brand-name" }, name), sub instanceof Node ? sub : h("small", {}, sub))
+    h("span", { class: "brand-text" }, brandName(name), sub instanceof Node ? sub : h("small", {}, sub))
   );
 }
 
