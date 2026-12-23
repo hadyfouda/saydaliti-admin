@@ -123,3 +123,9 @@ input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--b
 .toast.ok { border-inline-start: 4px solid var(--mint); }
 .toast.error { background: #8c1d18; }
 footer { text-align: center; margin-top: 18px; }
+
+/* ---------------- v1.32: «foudio» above the last letter of «صيدليتي» wherever the name stands as the logo ---------------- */
+.wm { position: relative; display: inline-block; overflow: visible; }
+.wm .fd { position: absolute; left: -0.5em; top: -0.42em; height: max(9px, 0.56em); width: auto; border-radius: 0; box-shadow: none; pointer-events: none; }
+.wm .fd.on-light { display: none; }
+.brand .brand-name.wm { overflow: visible; align-self: flex-start; margin-top: 0.45em; padding-bottom: 0.15em; }
