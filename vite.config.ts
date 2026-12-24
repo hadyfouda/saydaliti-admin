@@ -1,20 +1,23 @@
 // صيدليتي — برنامج المطوّر: Vite build for GitHub Pages (relative base: works under /<repo>/).
-// At build time only: (1) a strict Content-Security-Policy <meta> (no external script, network only to Supabase),
+// At build time only: (1) a strict Content-Security-Policy <meta> (no external script, network only to Supabase
+// and, for «الموقع», the marketing site),
 // (2) dist/sw.js with this build's file list and a version made from their hashes (an update replaces the cache).
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
-import { SUPABASE_URL } from "./src/config";
+import { SITE_MEDIA_URL, SITE_URL, SUPABASE_URL } from "./src/config";
 
 export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  `img-src 'self' data: blob: ${SITE_MEDIA_URL}/`,
+  "media-src blob:", // a picked video, on this device, to take its poster picture
   "font-src 'self'",
-  `connect-src 'self' ${SUPABASE_URL}`,
+  `connect-src 'self' ${SUPABASE_URL} ${SITE_URL}`,
+  `frame-src ${SITE_URL}`, // the preview in «الموقع»
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

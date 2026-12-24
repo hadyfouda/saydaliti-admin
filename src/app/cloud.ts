@@ -1,13 +1,14 @@
 // صيدليتي — برنامج المطوّر: everything that talks to Supabase. The publishable key only reaches what RLS allows:
 // the tables / functions of supabase/migrations/20261129000000_admin_app.sql, for the listed admin account with MFA.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { FUNCTIONS_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../config";
+import { FUNCTIONS_URL, SITE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../config";
 import { compareClock, type ClockCheck } from "../core/clock";
 import type { ImportPlan } from "../core/importer";
 import { addOutbox, listOutbox, removeOutbox } from "./store";
 import { LEAD_STATUSES, type LeadStatus, type LeadRow } from "./leads-csv";
 import type { RxSubRow } from "./rx-subs";
 import type { LinkRow } from "./download-rules";
+import { readContent, readOriginal, type SiteContent } from "./site-content";
 
 let client: SupabaseClient | null = null;
 export function sb(): SupabaseClient {
@@ -116,6 +117,77 @@ export async function issueDownloadLink(row: { code_hash: string; code_hint: str
 
 export async function updateDownloadLink(id: string, patch: { expires_at?: string; max_downloads?: number; revoked_at?: string | null }): Promise<void> {
   must(await sb().from("saydaliti_download_links").update(patch).eq("id", id));
+}
+
+// ------------------------------------------------------------------------------------------------ الموقع (Dec 24)
+// saydaliti.site: what is published = the newest row of saydaliti_site_versions (append-only). Videos: bucket «site».
+export interface SiteVersion {
+  id: number;
+  published_at: string;
+  note: string | null;
+  content: SiteContent;
+}
+export const SITE_VERSIONS_KEPT = 10;
+
+export async function listSiteVersions(): Promise<SiteVersion[]> {
+  const rows = arr<SiteVersion>(must(await sb().from("saydaliti_site_versions").select("id, published_at, note, content").order("id", { ascending: false }).limit(SITE_VERSIONS_KEPT)));
+  return rows.map((r) => ({ ...r, content: readContent(r.content) }));
+}
+
+export async function publishSite(content: SiteContent, note: string): Promise<void> {
+  must(await sb().from("saydaliti_site_versions").insert({ content, note: note.slice(0, 200) }));
+}
+
+/** the original texts, from the page as it is live now */
+export async function siteOriginal(): Promise<Record<string, string>> {
+  try {
+    const res = await fetch(`${SITE_URL}/`, { credentials: "omit", cache: "no-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    return readOriginal(new DOMParser().parseFromString(await res.text(), "text/html"));
+  } catch {
+    throw new Error("مقدرتش أقرا الموقع دلوقتي. اتأكد من النت وافتح القسم تاني.");
+  }
+}
+
+/** One file → the bucket «site», with progress (fetch cannot report it). Never replaces a file. */
+export async function uploadSiteFile(name: string, body: Blob, type: "video/mp4" | "image/jpeg", onProgress: (part: number) => void, signal?: AbortSignal): Promise<void> {
+  const { data } = await sb().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("الدخول انتهى — ادخل تاني وارفع الفيديو.");
+  await new Promise<void>((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `${SUPABASE_URL}/storage/v1/object/site/${name}`);
+    x.setRequestHeader("apikey", SUPABASE_PUBLISHABLE_KEY);
+    x.setRequestHeader("authorization", `Bearer ${token}`);
+    x.setRequestHeader("content-type", type);
+    x.setRequestHeader("cache-control", "max-age=31536000"); // a new upload has a new name
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) return resolve();
+      const text = x.responseText || "";
+      if (x.status === 413 || /exceeded the maximum|too large/i.test(text)) return reject(new Error("الفيديو أكبر من المسموح (30 ميجا)."));
+      if (x.status === 401 || x.status === 403 || /row-level security|jwt/i.test(text)) return reject(new Error("مش مسموح — اخرج وادخل تاني بحساب المطوّر والكود."));
+      reject(new Error("السحابة رفضت الملف. حاول تاني."));
+    };
+    x.onerror = () => reject(new Error("النت قطع أثناء الرفع. الفيديو ما اترفعش، حاول تاني."));
+    x.onabort = () => reject(new Error("الرفع اتلغى."));
+    signal?.addEventListener("abort", () => x.abort());
+    x.send(body);
+  });
+}
+
+export async function siteFilesExist(names: string[]): Promise<boolean> {
+  if (!names.length) return true;
+  const have = new Set(arr<{ name: string }>(must(await sb().storage.from("site").list("", { limit: 200 }))).map((x) => x.name));
+  return names.every((n) => have.has(n));
+}
+
+/** removes uploaded files that no kept version and no draft uses. Best effort: a leftover file does no harm. */
+export async function cleanSiteFiles(inUse: Set<string>): Promise<void> {
+  const files = await sb().storage.from("site").list("", { limit: 200 });
+  const hourAgo = Date.now() - 3_600_000; // never a file that is being put in place right now
+  const old = arr<{ name: string; created_at: string }>(files.data).filter((x) => /^(tour|dawa)-/.test(x.name) && !inUse.has(x.name) && Date.parse(x.created_at) < hourAgo).map((x) => x.name);
+  if (old.length) await sb().storage.from("site").remove(old);
 }
 
 // ------------------------------------------------------------------------------------------------ auth + MFA
