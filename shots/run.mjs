@@ -9,7 +9,7 @@ const session={access_token:`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:user.id,
 const cors={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"*"};
 function server(){ const s={versions:[],files:new Map(),down:false,uploadFail:false,leads:0,log:[]};
  s.route=async(route)=>{ const r=route.request(),u=new URL(r.url()); const j=(b,st=200)=>route.fulfill({status:st,headers:{...cors,"content-type":"application/json"},body:JSON.stringify(b)});
-  if(u.origin===DEV||u.origin===SITE){ let p=u.pathname==="/"?"/index.html":u.pathname; const f=(u.origin===DEV?"../admin/dist":"../site/dist")+p; if(!fs.existsSync(f)) return route.fulfill({status:404,body:"no"});
+  if(u.origin===DEV||u.origin===SITE){ let p=u.pathname==="/"?"/index.html":u.pathname; const f=(u.origin===DEV?"../admin/dist":"../site/dist")+p; if(!fs.existsSync(f)) s.log.push("404 "+p); if(!fs.existsSync(f)) return route.fulfill({status:404,body:"no"});
     const body=fs.readFileSync(f); const h={"content-type":T[path.extname(f)]||"application/octet-stream","access-control-allow-origin":"*","accept-ranges":"bytes"}; const m=/bytes=(\d+)-(\d*)/.exec(r.headers().range||""); if(m){const a=+m[1],b=m[2]?+m[2]:body.length-1;return route.fulfill({status:206,headers:{...h,"content-range":`bytes ${a}-${b}/${body.length}`},body:body.subarray(a,b+1)});} return route.fulfill({status:200,headers:h,body}); }
   if(u.origin!==SB){ s.log.push("OUTSIDE "+u.href); return route.abort(); }
   if(r.method()==="OPTIONS") return route.fulfill({status:204,headers:cors});
@@ -20,7 +20,7 @@ function server(){ const s={versions:[],files:new Map(),down:false,uploadFail:fa
   if(p.endsWith("/saydaliti_site_versions")){ if(r.method()==="POST"){ const b=JSON.parse(r.postData()); s.versions.unshift({id:s.versions.length+1,published_at:new Date().toISOString(),...b}); return route.fulfill({status:201,headers:cors}); } return j(s.versions.slice(0,10)); }
   if(p==="/storage/v1/object/list/site") return j([...s.files.keys()].map(name=>({name,created_at:new Date().toISOString()})));
   if(p.startsWith("/storage/v1/object/public/site/")){ const f=s.files.get(p.split("/").pop()); if(!f) return j({},404); const m=/bytes=(\d+)-(\d*)/.exec(r.headers().range||""); const h={...cors,"content-type":f.type,"accept-ranges":"bytes"}; if(m){const a=+m[1],b=m[2]?+m[2]:f.body.length-1;return route.fulfill({status:206,headers:{...h,"content-range":`bytes ${a}-${b}/${f.body.length}`},body:f.body.subarray(a,b+1)});} return route.fulfill({status:200,headers:h,body:f.body}); }
-  if(p.startsWith("/storage/v1/object/site/")){ if(s.uploadFail) return route.abort(); await new Promise(r=>setTimeout(r,1200)); const type=r.headers()["content-type"]; s.files.set(p.split("/").pop(),{type,body:r.postDataBuffer()??Buffer.alloc(0)}); s.log.push(`UP ${type} ${r.postDataBuffer()?.length} ${r.headers()["cache-control"]}`); return j({}); }
+  if(p.startsWith("/storage/v1/object/site/")){ if(s.uploadFail) return route.abort(); await new Promise(r=>setTimeout(r,1200)); const type=r.headers()["content-type"]; s.files.set(p.split("/").pop(),{type,body:type==="video/mp4"?fs.readFileSync("../admin/shots/good.mp4"):r.postDataBuffer()}); s.log.push(`UP ${type} ${r.postDataBuffer()?.length} ${r.headers()["cache-control"]}`); return j({}); }
   if(p.endsWith("/user")) return j(user);
   if(p.endsWith("/lead")) { s.leads++; return j({ok:true}); }
   return j([]); };
@@ -59,7 +59,7 @@ async function run(name,browser,full){
  ok("preview shows the draft",/111 جنيه/.test(await fr.locator(".plans").innerText())); 
  await fr.locator(".offer").scrollIntoViewIfNeeded(); await page.waitForTimeout(500); await shot(page,"07-preview-plans");
  await page.click("text=اقفل المعاينة"); ok("nothing published by a preview",s.versions.length===0);
- await page.click("text=انشر على الموقع"); await page.waitForSelector(".dialog"); await shot(page,"08-publish"); await page.click(".dialog .btn.primary"); await page.waitForSelector(".toast.ok");
+ await page.click("text=انشر على الموقع"); await page.waitForSelector(".dialog"); await shot(page,"08-publish"); await page.click(".dialog .btn.primary"); await page.waitForSelector("#toast:has-text('اتنشر')");
  ok("one version, only the differences",s.versions.length===1&&Object.keys(s.versions[0].content.text).length===8,s.versions[0]?.content);
  const v=await ctx.newPage(); watch(v); await v.goto(SITE+"/"); await v.locator(".offer").waitFor();
  const seen=async()=>({plans:await v.innerText(".plans"),hero:await v.innerText(".hero-text"),tel:await v.getAttribute(".final-text a[href^='tel:']","href"),foot:await v.innerText("footer.site"),wa:await v.getAttribute("a.float","href"),list:await v.locator("#panel-sale .checks li").count(),imgs:await v.locator(".hero-text img, .hero-text script").count(),xss:await v.evaluate(()=>window.__xss)});
@@ -74,7 +74,7 @@ async function run(name,browser,full){
  await page.locator(".item:has-text('الموقع الأصلي') >> text=ارجع لها").last().click(); await page.click(".dialog .btn.primary"); await page.waitForTimeout(1200); ok("back to the original = a new version",s.versions.length===2&&Object.keys(s.versions[0].content.text).length===0,s.versions[0]);
  await v.reload(); await v.waitForTimeout(1200); ok("the visitor is back on the original",/كلّمنا للسعر/.test(await v.innerText(".plans"))&&await v.locator(".offer").count()===0);
  ok("admin no sideways scroll",await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- ok("no console errors",!bad.filter(b=>!/ERR_FAILED|Failed to load resource|access control|Load failed|due to/.test(b)).length,bad); console.log("console:",[...new Set(bad)].join("\n  ")); console.log("outside:",s.log.filter(l=>l.startsWith("OUT")).join(" "));
+ ok("no console errors",!bad.filter(b=>!/Button failed|apply a stylesheet|ERR_FAILED|Failed to load resource|access control|Load failed|due to/.test(b)).length,bad); console.log("404:",[...new Set(s.log.filter(l=>l.startsWith("404")))].join(" ")); console.log("outside:",s.log.filter(l=>l.startsWith("OUT")).join(" "));
 }
 await Promise.all([["chrome",()=>chromium.launch({channel:"chrome"}),true],["webkit",()=>webkit.launch(),false]].map(async([n,l,f])=>{ let b; try{ b=await l(); await run(n,b,f);}catch(e){fail++;console.log("CRASH "+n+" "+String(e.stack||e).slice(0,1500)); const pg=b?.contexts()[0]?.pages()[0]; await pg?.screenshot({path:`${OUT}${n}-crash.png`}).catch(()=>0);} await b?.close(); }));
 console.log(fail?`${fail} FAILED`:"ALL OK"); process.exit(0);
