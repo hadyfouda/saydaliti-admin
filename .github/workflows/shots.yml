@@ -1,0 +1,24 @@
+# temporary branch, never merged: tries «الموقع» with made-up data in real browsers and saves pictures
+name: shots
+on:
+  push:
+    branches: [preview/site-tab-shots]
+    paths: ["shots/**", ".github/**"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: admin }
+      - uses: actions/checkout@v4
+        with: { repository: saydaliti/saydaliti-site-, ref: admin/site-editor, path: site }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: (cd admin && npm ci --ignore-scripts && npm run build) && (cd site && npm ci --ignore-scripts && npm run build)
+      - run: mkdir t && cd t && npm init -y && npm i playwright@1.63.0 && npx playwright install --with-deps webkit && npx playwright install chrome || true
+      - run: cp admin/shots/run.mjs t/ && cd t && node run.mjs 2>&1 | tee ../admin/shots/out/log.txt; curl -sI https://saydaliti.site/ | tr -d '\r' >> ../admin/shots/out/log.txt || true
+      - run: curl -sI https://saydaliti.site/ | tr -d '\r' >> admin/shots/out/log.txt; cd admin && git config user.name shots && git config user.email shots@users.noreply.github.com && git add -A shots/out && git commit -qm "pictures [skip ci]" && git push
