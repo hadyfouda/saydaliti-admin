@@ -4,6 +4,9 @@
 export const SUPABASE_URL = "https://jdyjgwotsayajmvnrqip.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_DFN7Q8cV2__1ZmhULUN7BA_0A0o3YIp";
 export const FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
+/** «الموقع»: the marketing site it edits, and where its uploaded videos live */
+export const SITE_URL = "https://saydaliti.site";
+export const SITE_MEDIA_URL = `${SUPABASE_URL}/storage/v1/object/public/site`;
 export const APP_VERSION = "1.0.0";
 /** Keys unlock for this long without a touch, and lock this long after the app goes to the background. */
 export const IDLE_LOCK_MS = 5 * 60 * 1000;
