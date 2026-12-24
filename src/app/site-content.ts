@@ -114,6 +114,17 @@ export const TEXT_SECTIONS: SiteSection[] = [
     ],
   },
   {
+    id: "move",
+    title: "نقل البيانات",
+    at: "#move",
+    fields: [
+      f("move.title", "العنوان", "line", "#move-title"),
+      f("move.text", "السطر تحته", "text", ".move .sub"),
+      ...range(4).flatMap((i) => pair(`move${i}`, `كارت ${i}: العنوان`, `كارت ${i}: الكلام`, `.move-cards .card:nth-child(${i})`)),
+      f("move.steps", "الخطوات", "list", ".move .steps"),
+    ],
+  },
+  {
     id: "plans",
     title: "كلام الباقات",
     at: "#plans",
