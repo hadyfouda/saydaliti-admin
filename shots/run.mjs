@@ -78,3 +78,4 @@ async function run(name,browser,full){
 }
 await Promise.all([["chrome",()=>chromium.launch({channel:"chrome"}),true],["webkit",()=>webkit.launch(),false]].map(async([n,l,f])=>{ let b; try{ b=await l(); await run(n,b,f);}catch(e){fail++;console.log("CRASH "+n+" "+String(e.stack||e).slice(0,1500)); const pg=b?.contexts()[0]?.pages()[0]; await pg?.screenshot({path:`${OUT}${n}-crash.png`}).catch(()=>0);} await b?.close(); }));
 console.log(fail?`${fail} FAILED`:"ALL OK"); process.exit(0);
+
