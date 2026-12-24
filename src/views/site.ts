@@ -84,11 +84,11 @@ function paintBar(rerender: () => void): void {
   const row = h(
     "div",
     { class: "row" },
-    h("button", { class: "btn", onclick: () => preview(draft!, "#top") }, "معاينة"),
-    h("button", { class: "btn primary", disabled: !list.length || Boolean(upload), onclick: () => void publish(rerender) }, "انشر على الموقع"),
+    h("button", { class: "btn small", onclick: () => preview(draft!, "#top") }, "معاينة"),
+    h("button", { class: "btn small primary", disabled: !list.length || Boolean(upload), onclick: () => void publish(rerender) }, "انشر على الموقع"),
     list.length
       ? h("button", {
-          class: "btn ghost",
+          class: "btn small ghost",
           onclick: async () => {
             if (!(await confirmAction("إلغاء التعديلات", "التعديلات اللي لسه ما اتنشرتش هتتمسح، والموقع هيفضل زي ما هو.", "امسحها", true))) return;
             startFromLive();
@@ -99,7 +99,7 @@ function paintBar(rerender: () => void): void {
       : null
   );
   bar.append(
-    h("p", { class: list.length ? "warn" : "muted" }, upload ? "استنى رفع الفيديو يخلص." : list.length ? `${list.length === 1 ? "تعديل واحد" : `${list.length} تعديلات`} لسه ما اتنشرتش.` : last ? `الموقع عليه آخر نسخة، اتنشرت ${fmtDateTime(last.published_at)}.` : "الموقع على كلامه الأصلي، ومفيش تعديلات."),
+    h("p", { class: `small ${list.length ? "warn" : "muted"}` }, upload ? "استنى رفع الفيديو يخلص." : list.length ? `${list.length === 1 ? "تعديل واحد" : `${list.length} تعديلات`} لسه ما اتنشرتش.` : last ? `الموقع عليه آخر نسخة، اتنشرت ${fmtDateTime(last.published_at)}.` : "الموقع على كلامه الأصلي، ومفيش تعديلات."),
     row
   );
   if (list.length && draftBase !== (last?.id ?? 0)) bar.append(h("p", { class: "small error" }, "الموقع اتنشر عليه من جهاز تاني بعد ما بدأت التعديلات دي. لو نشرت، تعديلاتك هي اللي هتفضل."));
@@ -136,13 +136,13 @@ async function send(content: SiteContent, note: string, done: string, rerender: 
 
 // ---------------------------------------------------------------------------------------------- preview
 /** the real page in a frame; it asks for the content when it is ready (site/src/main.ts) */
-function preview(content: SiteContent, at: string): void {
+function preview(content: SiteContent, at: string, label = "معاينة، الزوار لسه مش شايفينها"): void {
   const frame = h("iframe", { class: "site-frame", src: `${SITE_URL}/?preview=1`, title: "معاينة الموقع" });
   const note = h("span", { class: "small" }, "بيفتح…");
   const onMessage = (e: MessageEvent) => {
     if (e.origin !== SITE_URL || e.source !== frame.contentWindow || e.data?.type !== PREVIEW_READY) return;
     window.clearTimeout(slow);
-    note.textContent = "معاينة، لسه ما اتنشرتش";
+    note.textContent = label;
     frame.contentWindow!.postMessage({ type: PREVIEW_CONTENT, content, at }, SITE_URL);
   };
   const slow = window.setTimeout(() => (note.textContent = "الموقع ما فتحش. اتأكد من النت واقفل وافتح المعاينة تاني."), 15000);
@@ -301,7 +301,7 @@ async function pickVideo(slot: VideoSlot, file: File, rerender: () => void): Pro
       URL.revokeObjectURL(url);
     }
   });
-  const plays = Math.floor(MONTH_MB / (file.size / MB));
+  const plays = Math.floor(MONTH_MB / (file.size / MB) / 10) * 10;
   const go = await modal(
     VIDEO_SLOTS[slot].title,
     [
@@ -388,7 +388,7 @@ function versionsCard(rerender: () => void): HTMLElement {
       { class: "item" },
       h("div", { class: "row between" }, h("strong", {}, title), isLive ? h("span", { class: "pill ok" }, "على الموقع") : null),
       note ? h("p", { class: "small muted" }, note) : null,
-      isLive ? null : h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => preview(content, "#top") }, "شوفها"), h("button", { class: "btn small", onclick: () => void bring(content, when) }, "ارجع لها"))
+      isLive ? null : h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => preview(content, "#top", when) }, "شوفها"), h("button", { class: "btn small", onclick: () => void bring(content, when) }, "ارجع لها"))
     );
   return h(
     "section",
