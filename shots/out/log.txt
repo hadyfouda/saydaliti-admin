@@ -1,63 +1,88 @@
-==== chrome
-FAIL tab opens -> "صيدليتي\nبرنامج المطوّر\nثبّت\n↻\n🔒\nالرئيسية\nالتراخيص\nالدعم\nالأجهزة\nالعملاء\nالمهتمين\nالتحميل\nالموقع\nدليل الدواء\nاشتراكات الروشتة\nالمفاتيح\nالسجل\nدخول المطوّر\nالإيميل\nالباسورد\nدخول\nJWT not in base64url format"
-CRASH chrome page.inputValue: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('#s-plan1\\.price')
-
-    at run (/home/runner/work/saydaliti-admin/saydaliti-admin/t/run.mjs:37:43)
-    at async file:///home/runner/work/saydaliti-admin/saydaliti-admin/t/run.mjs:79:144
 ==== webkit
-FAIL tab opens -> "صيدليتي\nبرنامج المطوّر\nثبّت\n↻\n🔒\nالرئيسية\nالتراخيص\nالدعم\nالأجهزة\nالعملاء\nالمهتمين\nالتحميل\nالموقع\nدليل الدواء\nاشتراكات الروشتة\nالمفاتيح\nالسجل\nدخول المطوّر\nالإيميل\n\nالباسورد\n\nدخول\nJWT not in base64url format"
-CRASH webkit page.inputValue: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('#s-plan1\\.price')
-
-    at run (/home/runner/work/saydaliti-admin/saydaliti-admin/t/run.mjs:37:43)
-    at async file:///home/runner/work/saydaliti-admin/saydaliti-admin/t/run.mjs:79:144
-4 FAILED
-HTTP/2 200 
-server: GitHub.com
-content-type: text/html; charset=utf-8
-last-modified: Wed, 23 Dec 2026 20:33:38 GMT
-access-control-allow-origin: *
-etag: "6b2c3022-7376"
-expires: Thu, 24 Dec 2026 09:49:51 GMT
-cache-control: max-age=600
-x-proxy-cache: MISS
-x-github-request-id: 89DA:2793F:40C9C5:49F515:6B2CE867
-x-github-edge-region: westus3
-accept-ranges: bytes
-age: 0
-date: Thu, 24 Dec 2026 09:39:51 GMT
-via: 1.1 varnish
-x-served-by: cache-bur-kbur8200027-BUR
-x-cache: MISS
-x-cache-hits: 0
-x-timer: S1798105191.318148,VS0,VE174
-vary: Accept-Encoding
-x-fastly-request-id: 0612afe9048c25f8843f90248043e13bf5a9abed
-content-length: 29558
-
-HTTP/2 200 
-server: GitHub.com
-content-type: text/html; charset=utf-8
-last-modified: Wed, 23 Dec 2026 20:33:38 GMT
-access-control-allow-origin: *
-etag: "6b2c3022-7376"
-expires: Thu, 24 Dec 2026 09:49:51 GMT
-cache-control: max-age=600
-x-proxy-cache: MISS
-x-github-request-id: 5B54:37A2A3:AFD8D2:B9D7BA:6B2CE861
-x-github-edge-region: uksouth
-accept-ranges: bytes
-age: 0
-date: Thu, 24 Dec 2026 09:39:51 GMT
-via: 1.1 varnish
-x-served-by: cache-hhr-khhr2060049-HHR
-x-cache: MISS
-x-cache-hits: 0
-x-timer: S1798105192.541685,VS0,VE322
-vary: Accept-Encoding
-x-fastly-request-id: 6dad88f2142b4a9ffae9b97abe52159261be2211
-content-length: 29558
-
+webkit .. 01-tab
+webkit .. 01-tab-full
+webkit OK   shows the original text
+webkit OK   publish off with no change
+webkit OK   bad number explained
+==== chrome
+webkit .. 02-prices
+webkit OK   draft survives a reload
+webkit OK   HEVC refused
+webkit OK   31 MB refused
+chrome .. 01-tab
+chrome .. 01-tab-full
+chrome OK   shows the original text
+chrome OK   publish off with no change
+chrome OK   bad number explained
+chrome .. 02-prices
+chrome OK   draft survives a reload
+chrome OK   HEVC refused
+webkit .. 06-preview-top
+webkit OK   preview shows the draft
+chrome OK   31 MB refused
+webkit .. 07-preview-plans
+webkit OK   nothing published by a preview
+webkit .. 08-publish
+chrome .. 03-pick
+webkit OK   one version, only the differences
+webkit OK   visitor sees it
+webkit OK   typed markup stays plain text
+webkit OK   soon badge kept
+webkit .. 09-site-phone
+chrome .. 03-pick-frame
+chrome OK   net lost during upload explained
+chrome .. 04-uploading
+webkit .. 10-site-desktop
+webkit OK   overflow none on 360
+chrome OK   video + poster stored
+UP image/jpeg 40939 max-age=31536000
+UP video/mp4 undefined max-age=31536000
+chrome .. 05-uploaded
+chrome .. 06-preview-top
+webkit OK   database down → original page
+chrome OK   preview shows the draft
+webkit .. 12-versions
+chrome .. 07-preview-plans
+chrome OK   nothing published by a preview
+chrome .. 08-publish
+chrome FAIL one version, only the differences -> ""
+chrome OK   visitor sees it
+chrome OK   typed markup stays plain text
+chrome OK   soon badge kept
+chrome .. 09-site-phone
+webkit OK   back to the original = a new version
+chrome .. 10-site-desktop
+webkit OK   the visitor is back on the original
+webkit OK   admin no sideways scroll
+webkit FAIL no console errors -> ["Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b06ce94e-6070-4e73-8d1e-67260a001d6f","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b06ce94e-6070-4e73-8d1e-67260a001d6f","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/183b79d8-215c-4a66-9760-95f1d64e1260","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/183b79d8-215c-4a66-9760-95f1d64e1260","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6f61f78c-4b20-4088-bd7b-9c06bae8873b","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6f61f78c-4b20-4088-bd7b-9c06bae8873b","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/9373df36-25d3-4308-b3b2-1fbcb93d41b3","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/9373df36-25d3-4308-b3b2-1fbcb93d41b3","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6b0eef94-b00f-4705-8756-fa1b2274ac11","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6b0eef94-b00f-4705-8756-fa1b2274ac11","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c41ca4c6-aba1-4d41-a6e5-8e3abb0c1d9b","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c41ca4c6-aba1-4d41-a6e5-8e3abb0c1d9b","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c755d577-e0c5-4ec1-9a66-168d217e3f81","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c755d577-e0c5-4ec1-9a66-168d217e3f81","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c9c71460-1731-4a15-93c0-609e88c85299","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c9c71460-1731-4a15-93c0-609e88c85299","Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/12d8e64f-f710-4907-8b8a-19a57af9560e","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/dabc045e-3f82-4dd3-bc89-a4cf8e2c777c","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/dabc045e-3f82-4dd3-bc89-a4cf8e2c777c","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/a61cfd66-6c00-48ea-b952-40fa229ce2cc","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/a61cfd66-6c00-48ea-b952-40fa229ce2cc","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/0f678734-3b14-4844-b2f5-f0c17e4e83fe","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/0f678734-3b14-4844-b2f5-f0c17e4e83fe","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/cc8ed771-4736-4242-ba30-58e97195804b","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/cc8ed771-4736-4242-ba30-58e97195804b","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c0b511d8-ca9a-4a3f-8ed8-b1816a9cf6b8","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c0b511d8-ca9a-4a3f-8ed8-b1816a9cf6b8","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/757da633-aaba-4d97-a303-71e46a77c49c","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/757da633-aaba-4d97-a303-71e46a77c49c","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/f66a8f2b-f4be-442e-8987-f968a6f1d4f2","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/f66a8f2b-f4be-442e-8987-f968a6f1d4f2","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/219a9036-d3fe-4b6d-98e7-8cec9a36744f","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/219a9036-d3fe-4b6d-98e7-8cec9a36744f","Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/ecbc7031-7ff7-47b8-84a9-a0ff70752ecc","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/de8ef123-fe62-4dbf-9abf-e318f6951297","Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/de8ef123-fe62-4dbf-9abf-e318f6951297","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/371cc563-6a4c-4151-8503-fceafdb51b02","Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/371cc563-6a4c-4151-8503-fceafdb51b02","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/960e2e5b-7f41-4367-ae01-c4227412a56c","Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/960e2e5b-7f41-4367-ae01-c4227412a56c","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/2cecfd2b-58a8-4eb3-a708-546901badf51","Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/2cecfd2b-58a8-4eb3-a708-546901badf51","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/8c233178-a2ed-470a-986d-a60b3374eb0e","Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/8c233178-a2ed-470a-986d-a60b3374eb0e","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b0be7a20-2880-488d-86ca-15c8475c422d","Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b0be7a20-2880-488d-86ca-15c8475c422d","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/bb179ae8-2578-4d4a-bb2d-4ab4b5974e4e","Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/bb179ae8-2578-4d4a-bb2d-4ab4b5974e4e","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/57155d06-a311-4f6e-a30a-9771a15ce46e","Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/57155d06-a311-4f6e-a30a-9771a15ce46e","Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/2a69399a-c19b-48bf-8725-2d57dc2977dd"]
+console: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.
+  Failed to load resource: the server responded with a status of 404 (Not Found)
+  Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b06ce94e-6070-4e73-8d1e-67260a001d6f
+  Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/183b79d8-215c-4a66-9760-95f1d64e1260
+  Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6f61f78c-4b20-4088-bd7b-9c06bae8873b
+  Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/9373df36-25d3-4308-b3b2-1fbcb93d41b3
+  Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/6b0eef94-b00f-4705-8756-fa1b2274ac11
+  Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c41ca4c6-aba1-4d41-a6e5-8e3abb0c1d9b
+  Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c755d577-e0c5-4ec1-9a66-168d217e3f81
+  Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c9c71460-1731-4a15-93c0-609e88c85299
+  Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/12d8e64f-f710-4907-8b8a-19a57af9560e
+  Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/dabc045e-3f82-4dd3-bc89-a4cf8e2c777c
+  Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/a61cfd66-6c00-48ea-b952-40fa229ce2cc
+  Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/0f678734-3b14-4844-b2f5-f0c17e4e83fe
+  Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/cc8ed771-4736-4242-ba30-58e97195804b
+  Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/c0b511d8-ca9a-4a3f-8ed8-b1816a9cf6b8
+  Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/757da633-aaba-4d97-a303-71e46a77c49c
+  Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/f66a8f2b-f4be-442e-8987-f968a6f1d4f2
+  Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/219a9036-d3fe-4b6d-98e7-8cec9a36744f
+  Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/ecbc7031-7ff7-47b8-84a9-a0ff70752ecc
+  Button failed to load, iconName = Play, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/de8ef123-fe62-4dbf-9abf-e318f6951297
+  Button failed to load, iconName = PipIn, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/371cc563-6a4c-4151-8503-fceafdb51b02
+  Button failed to load, iconName = EnterFullscreen, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/960e2e5b-7f41-4367-ae01-c4227412a56c
+  Button failed to load, iconName = MediaSelector, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/2cecfd2b-58a8-4eb3-a708-546901badf51
+  Button failed to load, iconName = Overflow, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/8c233178-a2ed-470a-986d-a60b3374eb0e
+  Button failed to load, iconName = invalid-placard, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/b0be7a20-2880-488d-86ca-15c8475c422d
+  Button failed to load, iconName = SkipBack15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/bb179ae8-2578-4d4a-bb2d-4ab4b5974e4e
+  Button failed to load, iconName = SkipForward15, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/57155d06-a311-4f6e-a30a-9771a15ce46e
+  Button failed to load, iconName = Volume3, layoutTraits = [AdwaitaLayoutTraits Inline], src = blob:https://saydaliti.site/2a69399a-c19b-48bf-8725-2d57dc2977dd
+outside: 
+WATCHDOG 75s
