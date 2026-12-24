@@ -4,6 +4,7 @@ on:
   push:
     branches: [preview/site-tab-shots]
     paths: ["shots/**", ".github/**"]
+concurrency: { group: shots, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:

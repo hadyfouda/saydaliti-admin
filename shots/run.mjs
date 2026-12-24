@@ -2,7 +2,7 @@ import { chromium, webkit } from "playwright";
 import fs from "node:fs"; import path from "node:path";
 const A="../admin/", OUT=A+"shots/out/", DEV="https://dev.saydaliti.site", SITE="https://saydaliti.site", SB="https://jdyjgwotsayajmvnrqip.supabase.co";
 const T={".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".jpg":"image/jpeg",".woff2":"font/woff2",".mp4":"video/mp4",".webmanifest":"application/json"};
-let fail=0; const ok=(n,c,d="")=>{ if(!c) fail++; console.log((c?"OK   ":"FAIL ")+n+(c?"":" -> "+JSON.stringify(d))); };
+let fail=0; const contexts=[]; setTimeout(async()=>{console.log("WATCHDOG 75s"); for(const [n,c] of contexts) for(const [i,p] of c.pages().entries()) await Promise.race([p.screenshot({path:`${OUT}${n}-stuck${i}.png`,timeout:3000}).catch(()=>0),new Promise(r=>setTimeout(r,3000))]); process.exit(1)},75000); const ok=(n,c,d="")=>{ if(!c) fail++; console.log((c?"OK   ":"FAIL ")+n+(c?"":" -> "+JSON.stringify(d))); };
 const b64=(o)=>Buffer.from(JSON.stringify(o)).toString("base64url");
 const exp=Math.floor(Date.now()/1000)+36000, user={id:"11111111-1111-1111-1111-111111111111",aud:"authenticated",role:"authenticated",email:"test@example.com",factors:[]};
 const session={access_token:`${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:user.id,aal:"aal2",amr:[{method:"totp",timestamp:exp}],exp,role:"authenticated"})}.c2lnbmF0dXJl`,refresh_token:"r",token_type:"bearer",expires_in:36000,expires_at:exp,user};
@@ -30,8 +30,8 @@ async function run(name,browser,full){
  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:"ar-EG",timezoneId:"Africa/Cairo",serviceWorkers:"block"});
  await ctx.route("**/*",s.route);
  await ctx.addInitScript((x)=>{ if(location.origin==="https://dev.saydaliti.site"&&window.top===window) localStorage.setItem("saydaliti-admin-auth",x); window.__xss=0; },JSON.stringify(session));
- ctx.setDefaultTimeout(10000); const page=await ctx.newPage(); const watch=(p)=>{ p.on("console",m=>{ if(m.type()==="error") bad.push(m.text().slice(0,220)); }); p.on("pageerror",e=>bad.push("PAGE "+e.message)); }; watch(page);
- const shot=(p,n,o={})=>p.screenshot({path:`${OUT}${name}-${n}.png`,...o});
+ ctx.setDefaultTimeout(10000); contexts.push([name,ctx]); const page=await ctx.newPage(); const watch=(p)=>{ p.on("console",m=>{ if(m.type()==="error") bad.push(m.text().slice(0,220)); }); p.on("pageerror",e=>bad.push("PAGE "+e.message)); }; watch(page);
+ const shot=(p,n,o={})=>(console.log(name+" .. "+n),p).screenshot({path:`${OUT}${name}-${n}.png`,...o});
  await page.goto(DEV+"/#site"); await page.waitForSelector(".site-bar",{timeout:20000}).catch(async()=>{ok("tab opens",false,await page.innerText("body"));});
  await shot(page,"01-tab"); await shot(page,"01-tab-full",{fullPage:true});
  ok("shows the original text",(await page.inputValue("#s-plan1\\.price"))==="كلّمنا للسعر");
@@ -77,4 +77,4 @@ async function run(name,browser,full){
  ok("no console errors",!bad.filter(b=>!/ERR_FAILED|Failed to load resource|access control|Load failed|due to/.test(b)).length,bad); console.log("console:",[...new Set(bad)].join("\n  ")); console.log("outside:",s.log.filter(l=>l.startsWith("OUT")).join(" "));
 }
 await Promise.all([["chrome",()=>chromium.launch({channel:"chrome"}),true],["webkit",()=>webkit.launch(),false]].map(async([n,l,f])=>{ let b; try{ b=await l(); await run(n,b,f);}catch(e){fail++;console.log("CRASH "+n+" "+String(e.stack||e).slice(0,1500)); const pg=b?.contexts()[0]?.pages()[0]; await pg?.screenshot({path:`${OUT}${n}-crash.png`}).catch(()=>0);} await b?.close(); }));
-console.log(fail?`${fail} FAILED`:"ALL OK");
+console.log(fail?`${fail} FAILED`:"ALL OK"); process.exit(0);
