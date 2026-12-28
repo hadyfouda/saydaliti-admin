@@ -6,7 +6,7 @@ const cors={"access-control-allow-origin":"*","access-control-allow-headers":"*"
 const mp4=fs.readFileSync("../admin/shots/good.mp4"); const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const up=(s)=>`${s}-4346e04d-80b2-43a4-9c7c-0d7b1f841212`;
 const video={tour:{src:up("tour")+".mp4",poster:up("tour")+".jpg",w:1920,h:1080},dawa:{src:up("dawa")+".mp4",poster:up("dawa")+".jpg",w:1080,h:1920}};
-let fail=0; const OLD=/\/video\/(saydaliti-tour|dawa-guide)/;
+let fail=0; setTimeout(()=>{console.log("WATCHDOG");process.exit(0)},100000); const OLD=/\/video\/(saydaliti-tour|dawa-guide)/;
 async function world(browser,name,dist,poster,{delay=0,down=false,content={text:{},video},js=true,parent=null}={}){
   const w={down,log:[],bad:[]}; const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:"ar-EG",serviceWorkers:"block",javaScriptEnabled:js});
   await ctx.route("**/*",async(route)=>{ const r=route.request(),u=new URL(r.url()); w.log.push(u.href);
@@ -25,7 +25,7 @@ async function world(browser,name,dist,poster,{delay=0,down=false,content={text:
   w.st=()=>w.page.evaluate(()=>[...document.querySelectorAll("video")].map(v=>({poster:v.getAttribute("poster"),src:v.querySelector("source")?.getAttribute("src")||null,controls:v.controls,wait:v.hasAttribute("data-wait"),h:Math.round(v.getBoundingClientRect().height),w:Math.round(v.getBoundingClientRect().width)})));
   w.old=()=>w.log.filter(x=>OLD.test(x)); return w; }
 async function run(name,browser){
-  const ok=(n,c,d="")=>{ if(!c) fail++; console.log(name+(c?" OK   ":" FAIL ")+n+(c?"":" -> "+JSON.stringify(d))); };
+  const ok=(n,c,d="")=>{ if(!c) fail++; console.log(Math.round(performance.now()/1000)+"s "+name+(c?" OK   ":" FAIL ")+n+(c?"":" -> "+JSON.stringify(d))); };
   // two clearly made-up posters
   const pp=await (await browser.newContext()).newPage(); const poster={};
   for(const [s,w,h,c] of [["tour",1280,720,"#1d4ed8"],["dawa",720,1280,"#b45309"]]){ await pp.setViewportSize({width:w,height:h}); await pp.setContent(`<body style="margin:0;height:100vh;background:${c};color:#fff;font:700 90px sans-serif;display:grid;place-items:center">NEW</body>`); poster[s]=await pp.screenshot({type:"jpeg"}); }
@@ -38,11 +38,11 @@ async function run(name,browser){
     ok("no jump when it arrives",a.every((v,i)=>v.h===b[i].h&&v.w===b[i].w),[a,b]); await w.page.waitForTimeout(400); await w.shot("after");
     ok("prices back",await w.page.evaluate(()=>getComputedStyle(document.querySelector(".plan .price")).visibility==="visible"));
     ok("the old picture / video was never even requested",w.old().length===0,w.old());
-    ok("uploaded video plays",await w.page.evaluate(async()=>{const e=document.querySelector(".demo-video video");e.muted=true;try{await e.play()}catch(x){return String(x)}await new Promise(r=>setTimeout(r,1500));return e.currentTime>0.2&&e.currentSrc.includes("/public/site/tour-")})===true||name==="webkit");
+    ok("uploaded video plays",await w.page.evaluate(async()=>{const e=document.querySelector(".demo-video video");e.muted=true;try{await Promise.race([e.play(),new Promise((_,n)=>setTimeout(()=>n('play waits'),5000))])}catch(x){return String(x)}await new Promise(r=>setTimeout(r,1500));return e.currentTime>0.2&&e.currentSrc.includes("/public/site/tour-")})===true||name==="webkit");
     ok("the form, tabs and links still work",await w.page.evaluate(()=>document.querySelector("#feature-tabs").classList.contains("ready")&&document.querySelector("select[name=governorate]").options.length>20&&document.querySelector("a.float").href.includes("text=")));
     ok("page fits 390 wide",await w.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)); ok("no script or CSP error",!w.bad.length,w.bad); await w.ctx.close(); }
   { const w=await world(browser,name,N,poster,{content:{text:{},video:{tour:video.tour}}}); await w.page.goto(SITE+"/"); await w.page.waitForFunction(()=>document.querySelectorAll("video[data-wait]").length===0); const a=await w.st(); ok("a place with nothing uploaded shows the site's own video",a[0].poster.includes("/public/site/")&&a[1].src==="./video/dawa-guide.mp4"&&/dawa-guide-poster/.test(a[1].poster)&&a[1].controls,a);
-    ok("…and it plays",await w.page.evaluate(async()=>{const e=document.querySelector(".dawa-phone video");e.muted=true;try{await e.play()}catch(x){return String(x)}await new Promise(r=>setTimeout(r,1500));return e.currentTime>0.2})===true||name==="webkit"); await w.ctx.close(); }
+    ok("…and it plays",await w.page.evaluate(async()=>{const e=document.querySelector(".dawa-phone video");e.muted=true;try{await Promise.race([e.play(),new Promise((_,n)=>setTimeout(()=>n('play waits'),5000))])}catch(x){return String(x)}await new Promise(r=>setTimeout(r,1500));return e.currentTime>0.2})===true||name==="webkit"); await w.ctx.close(); }
   { const w=await world(browser,name,N,poster,{down:true}); await w.page.goto(SITE+"/"); await w.page.waitForSelector(".video-fail button",{timeout:15000}); const a=await w.st(); ok("no answer at all: a message and a button, never the old video",a.every(v=>!v.poster&&!v.src)&&w.old().length===0&&await w.page.locator(".video-fail button").count()===2,a); await w.shot("fail");
     ok("texts and prices are there",await w.page.locator(".plan .price").first().isVisible()&&/كلّمنا للسعر/.test(await w.page.innerText(".plans")));
     w.down=false; await w.page.locator(".video-fail button").first().click(); await w.page.waitForFunction(()=>document.querySelectorAll("video[data-wait]").length===0,null,{timeout:8000}); ok("«جرّب تاني» brings both videos and clears the message",(await w.st()).every(v=>v.src?.includes("/public/site/"))&&await w.page.locator(".video-fail").count()===0); await w.ctx.close(); }
@@ -50,5 +50,5 @@ async function run(name,browser){
   { const c={text:{"hero.title":"عنوان تجربة","plan1.price":"111 جنيه تجربة"},video}; const parent=`<!doctype html><iframe style="width:380px;height:700px" src="${SITE}/?preview=1"></iframe><script>addEventListener("message",e=>{if(e.data?.type==="saydaliti-preview-ready"){window.ready=1;setTimeout(()=>e.source.postMessage({type:"saydaliti-preview-content",content:${JSON.stringify(c)},at:"#demo"},"${SITE}"),500)}})</script>`;
     const w=await world(browser,name,N,poster,{parent}); await w.page.goto(DEV+"/"); const f=w.page.frameLocator("iframe"); await f.locator(".demo-video video:not([data-wait])").waitFor({timeout:10000}); ok("developer app's preview: the draft's video and price",(await f.locator(".demo-video video").getAttribute("poster")).includes("/public/site/tour-")&&/111 جنيه/.test(await f.locator(".plans").innerText())&&!w.log.some(x=>x.includes("rpc/"))&&w.old().length===0,w.log); await w.ctx.close(); }
 }
-for(const [n,l] of [["chrome",()=>chromium.launch({channel:"chrome"})],["webkit",()=>webkit.launch()]]){ let b; try{ b=await l(); await run(n,b);}catch(e){fail++;console.log("CRASH "+n+" "+String(e.stack||e).slice(0,1500));} await b?.close(); }
+await Promise.all([["chrome",()=>chromium.launch({channel:"chrome"})],["webkit",()=>webkit.launch()]].map(async([n,l])=>{ let b; try{ b=await l(); await run(n,b);}catch(e){fail++;console.log("CRASH "+n+" "+String(e.stack||e).slice(0,1500));} await Promise.race([b?.close(),wait(5000)]); }));
 console.log(fail?`${fail} FAILED`:"ALL OK"); process.exit(0);
