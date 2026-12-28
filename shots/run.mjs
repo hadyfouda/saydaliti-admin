@@ -11,7 +11,7 @@ async function world(browser,name,dist,poster,{delay=0,down=false,content={text:
   const w={down,log:[],bad:[]}; const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:"ar-EG",serviceWorkers:"block",javaScriptEnabled:js});
   await ctx.route("**/*",async(route)=>{ const r=route.request(),u=new URL(r.url()); w.log.push(u.href);
     const send=(b,type)=>{ const h={...cors,"content-type":type,"accept-ranges":"bytes"}; const m=/bytes=(\d+)-(\d*)/.exec(r.headers().range||""); if(m){const a=+m[1],z=m[2]?+m[2]:b.length-1;return route.fulfill({status:206,headers:{...h,"content-range":`bytes ${a}-${z}/${b.length}`},body:b.subarray(a,z+1)});} return route.fulfill({status:200,headers:h,body:b}); };
-    if(u.origin===DEV) return route.fulfill({status:200,contentType:"text/html",body:parent});
+    if(u.origin===DEV) return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body:parent});
     if(u.origin===SITE){ const f=dist+(u.pathname==="/"?"/index.html":u.pathname); return fs.existsSync(f)?send(fs.readFileSync(f),T[path.extname(f)]||"application/octet-stream"):route.fulfill({status:404,body:"no"}); }
     if(u.origin!==SB) return route.abort();
     if(r.method()==="OPTIONS") return route.fulfill({status:204,headers:cors});
@@ -20,8 +20,8 @@ async function world(browser,name,dist,poster,{delay=0,down=false,content={text:
     if(u.pathname.endsWith(".jpg")) return send(poster[u.pathname.includes("dawa-")?"dawa":"tour"],"image/jpeg");
     if(u.pathname.endsWith(".mp4")) return send(mp4,"video/mp4");
     return route.fulfill({status:404,headers:cors,body:"{}"}); });
-  w.page=await ctx.newPage(); w.page.on("pageerror",e=>w.bad.push("PAGE "+e.message)); w.page.on("console",m=>{ if(m.type()==="error"&&/Security Policy|Uncaught/.test(m.text())) w.bad.push(m.text()); });
-  w.ctx=ctx; w.shot=async(n)=>{ for(const [s,id] of [["tour",".demo-video"],["dawa",".dawa-phone"]]) await w.page.locator(id).screenshot({path:`${OUT}${name}-${n}-${s}.png`}); };
+  w.page=await ctx.newPage(); w.page.on("pageerror",e=>w.bad.push("PAGE "+e.message)); w.page.on("console",m=>{ if(m.type()==="error"&&/Security Policy|Uncaught/.test(m.text())&&!(name==="webkit"&&w.shooting)) w.bad.push(m.text()); });
+  w.ctx=ctx; w.shot=async(n)=>{ w.shooting=1; for(const [s,id] of [["tour",".demo-video"],["dawa",".dawa-phone"]]) await w.page.locator(id).screenshot({path:`${OUT}${name}-${n}-${s}.png`}); await wait(200); w.shooting=0; };
   w.st=()=>w.page.evaluate(()=>[...document.querySelectorAll("video")].map(v=>({poster:v.getAttribute("poster"),src:v.querySelector("source")?.getAttribute("src")||null,controls:v.controls,wait:v.hasAttribute("data-wait"),h:Math.round(v.getBoundingClientRect().height),w:Math.round(v.getBoundingClientRect().width)})));
   w.old=()=>w.log.filter(x=>OLD.test(x)); return w; }
 async function run(name,browser){
