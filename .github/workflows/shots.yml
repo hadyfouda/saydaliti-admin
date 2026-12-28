@@ -1,4 +1,4 @@
-# temporary branch, never merged: tries «الموقع» with made-up data in real browsers and saves pictures
+# temporary branch, never merged: opens the marketing site on a slow line in real browsers and saves pictures
 name: shots
 on:
   push:
@@ -16,10 +16,12 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: admin }
       - uses: actions/checkout@v4
-        with: { repository: saydaliti/saydaliti-site-, ref: admin/site-editor, path: site }
+        with: { repository: saydaliti/saydaliti-site-, ref: main, path: old }
+      - uses: actions/checkout@v4
+        with: { repository: saydaliti/saydaliti-site-, ref: site/no-old-video, path: new }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: (cd admin && npm ci --ignore-scripts && npm run build) && (cd site && npm ci --ignore-scripts && npm run build)
+      - run: for d in old new; do (cd $d && npm ci --ignore-scripts && npm run build); done
       - run: mkdir t && cd t && npm init -y && npm i playwright@1.63.0 && npx playwright install --with-deps webkit
       - run: cp admin/shots/run.mjs t/ && cd t && node run.mjs 2>&1 | tee ../admin/shots/out/log.txt
       - run: cd admin && git config user.name shots && git config user.email shots@users.noreply.github.com && git add -A shots/out && git commit -qm "pictures [skip ci]" && git push
