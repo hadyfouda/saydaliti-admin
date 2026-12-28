@@ -1,37 +1,39 @@
 8s webkit OK   BEFORE the fix: the old picture shows first (the report is reproduced)
-11s webkit OK   slow line, waiting: no picture, no file, no controls
-11s webkit OK   prices held, still in the page
-14s chrome OK   BEFORE the fix: the old picture shows first (the report is reproduced)
-14s webkit OK   then the uploaded one
-14s webkit OK   no jump when it arrives
-14s webkit OK   prices back
-14s webkit OK   the old picture / video was never even requested
-16s chrome OK   slow line, waiting: no picture, no file, no controls
-16s webkit OK   uploaded video plays
-16s webkit OK   the form, tabs and links still work
-16s webkit OK   page fits 390 wide
-16s webkit OK   no script or CSP error
-16s chrome OK   prices held, still in the page
-17s webkit OK   a place with nothing uploaded shows the site's own video
-18s chrome OK   then the uploaded one
-18s chrome OK   no jump when it arrives
-19s chrome OK   prices back
-19s chrome OK   the old picture / video was never even requested
-21s chrome OK   uploaded video plays
-21s chrome OK   the form, tabs and links still work
-21s chrome OK   page fits 390 wide
-21s chrome OK   no script or CSP error
-21s chrome OK   a place with nothing uploaded shows the site's own video
-22s webkit OK   …and it plays
-22s chrome OK   …and it plays
-26s webkit OK   no answer at all: a message and a button, never the old video
-27s webkit OK   texts and prices are there
-27s webkit OK   «جرّب تاني» brings both videos and clears the message
-27s chrome OK   no answer at all: a message and a button, never the old video
-27s webkit OK   no JavaScript: all the text and prices, no old video
-27s chrome OK   texts and prices are there
-27s chrome OK   «جرّب تاني» brings both videos and clears the message
-28s chrome OK   no JavaScript: all the text and prices, no old video
-28s webkit FAIL developer app's preview: the draft's video and price -> ["https://dev.saydaliti.site/","https://saydaliti.site/?preview=1","https://saydaliti.site/assets/index-F0gLeJWc.js","https://saydaliti.site/assets/index-DsteN0eR.css","https://saydaliti.site/logo-mark.png","https://saydaliti.site/foudio-white.png","https://saydaliti.site/foudio-green.png","https://saydaliti.site/shots/sale.png","https://saydaliti.site/shots/owner-phone.png","https://saydaliti.site/assets/cairo-latin-400-normal-Dh7otpdh.woff2","https://saydaliti.site/assets/cairo-latin-700-normal-C3GYtKbV.woff2","https://saydaliti.site/assets/cairo-arabic-400-normal-DN15VWMM.woff2","https://saydaliti.site/assets/cairo-arabic-700-normal-D3nDedWX.woff2","https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/tour-4346e04d-80b2-43a4-9c7c-0d7b1f841212.jpg","https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/dawa-4346e04d-80b2-43a4-9c7c-0d7b1f841212.jpg","blob:https://saydaliti.site/7a1a37b8-6cd8-4802-a273-73680f279b72","blob:https://saydaliti.site/2faca5f0-bb35-4822-aecc-0987819619f4","blob:https://saydaliti.site/4b05392c-1dcb-467d-acf5-a0b9795a9216","blob:https://saydaliti.site/fd2ca26a-9386-4b5b-9086-780cfe372809","blob:https://saydaliti.site/46825d3d-13c6-4b95-9240-1d3b51821797","blob:https://saydaliti.site/26b09a1f-97b8-4bce-ad2f-6026617fa303","blob:https://saydaliti.site/2ba2fefc-be6b-40e9-830e-d5922149b428","blob:https://saydaliti.site/3c659fcb-ae20-4dd7-8f7f-ef2202140fa9","blob:https://saydaliti.site/5f694f09-7e73-40eb-8b8f-9184f471bc22","blob:https://saydaliti.site/f1210c42-3591-400b-97d0-b059efd39151","blob:https://saydaliti.site/f88e39af-16e2-45c3-9908-93f001f09305","https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/tour-4346e04d-80b2-43a4-9c7c-0d7b1f841212.mp4","https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/dawa-4346e04d-80b2-43a4-9c7c-0d7b1f841212.mp4"]
-29s chrome OK   developer app's preview: the draft's video and price
-1 FAILED
+12s chrome OK   BEFORE the fix: the old picture shows first (the report is reproduced)
+13s webkit OK   slow line, waiting: no picture, no file, no controls
+13s webkit OK   prices held, still in the page
+14s chrome OK   slow line, waiting: no picture, no file, no controls
+14s chrome OK   prices held, still in the page
+15s webkit OK   then the uploaded one
+15s webkit OK   no jump when it arrives
+16s webkit OK   prices back
+16s webkit OK   the old picture / video was never even requested
+17s chrome OK   then the uploaded one
+17s chrome OK   no jump when it arrives
+18s chrome OK   prices back
+18s chrome OK   the old picture / video was never even requested
+18s webkit OK   uploaded video plays
+18s webkit OK   the form, tabs and links still work
+18s webkit OK   page fits 390 wide
+18s webkit OK   no script or CSP error
+19s webkit OK   a place with nothing uploaded shows the site's own video
+19s chrome OK   uploaded video plays
+19s chrome OK   the form, tabs and links still work
+19s chrome OK   page fits 390 wide
+19s chrome OK   no script or CSP error
+19s chrome OK   a place with nothing uploaded shows the site's own video
+21s chrome OK   …and it plays
+24s webkit OK   …and it plays
+26s chrome OK   no answer at all: a message and a button, never the old video
+26s chrome OK   texts and prices are there
+26s chrome OK   «جرّب تاني» brings both videos and clears the message
+26s chrome OK   no JavaScript: all the text and prices, no old video
+28s webkit OK   no answer at all: a message and a button, never the old video
+29s chrome OK   old site, developer app's preview: the draft's video and price
+30s webkit OK   texts and prices are there
+30s webkit OK   «جرّب تاني» brings both videos and clears the message
+31s chrome OK   new site, developer app's preview: the draft's video and price
+31s webkit OK   no JavaScript: all the text and prices, no old video
+33s webkit FAIL old site, developer app's preview: the draft's video and price -> {"quick":"اختار الباقة المناسبة لصيدليتك\n\nباقات مرنة تناسب حجم صيدليتك\n\nموصى بيها\nالأساسية\n\nللصيدليات الفردية\n\n111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©\n\nنقطة بيع سريعة\nالمخزون والصلاحية\nالبدائل بنفس المادة الفعالة\nتنبيهات التداخل الدوائي\nتقارير المبيعات اليومية\nاطلب تجربة\nالذكاء الاصطناعي قريباً\n\nكل الأساسية + أتمتة الإدخال\n\nكلّمنا للسعر\n\nقراءة الروشتة بالكاميرا\nإدخال فواتير الموردين تلقائياً\nكل مميزات الأساسية\nاحجز أولوية التفعيل\nالسحابة والفروع\n\nلأكتر من فرع ومخزن\n\nكلّمنا للسعر\n\nمزامنة الفروع كل أقل من دقيقة\nتطبيق صاحب الصيدلية\nالتحويل بين الفروع\nاطلب الباقة\nالفاتورة الإلكترونية قريباً\n\nللصيدليات المطلوب منها الإيصال الإلكتروني\n\nكلّمنا للسعر\n\nخطتنا: ربط مع منظومة الإيصال الإلكتروني\nأرشفة الفواتير\nاحجز أولوية التفعيل","plans":"اختار الباقة المناسبة لصيدليتك\n\nباقات مرنة تناسب حجم صيدليتك\n\nموصى بيها\nالأساسية\n\nللصيدليات الفردية\n\n111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©\n\nنقطة بيع سريعة\nالمخزون والصلاحية\nالبدائل بنفس المادة الفعالة\nتنبيهات التداخل الدوائي\nتقارير المبيعات اليومية\nاطلب تجربة\nالذكاء الاصطناعي قريباً\n\nكل الأساسية + أتمتة الإدخال\n\nكلّمنا للسعر\n\nقراءة الروشتة بالكاميرا\nإدخال فواتير الموردين تلقائياً\nكل مميزات الأساسية\nاحجز أولوية التفعيل\nالسحابة والفروع\n\nلأكتر من فرع ومخزن\n\nكلّمنا للسعر\n\nمزامنة الفروع كل أقل من دقيقة\nتطبيق صاحب الصيدلية\nالتحويل بين الفروع\nاطلب الباقة\nالفاتورة الإلكترونية قريباً\n\nللصيدليات المطلوب منها الإيصال الإلكتروني\n\nكلّمنا للسعر\n\nخطتنا: ربط مع منظومة الإيصال الإلكتروني\nأرشفة الفواتير\nاحجز أولوية التفعيل","raw":"111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©","vis":"visible","html":null,"poster":"https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/tour-4346e04d-80b2-43a4-9c7c-0d7b1f841212.jpg","bad":[]}
+36s webkit FAIL new site, developer app's preview: the draft's video and price -> {"quick":"اختار الباقة المناسبة لصيدليتك\n\nباقات مرنة تناسب حجم صيدليتك\n\nموصى بيها\nالأساسية\n\nللصيدليات الفردية\n\n111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©\n\nنقطة بيع سريعة\nالمخزون والصلاحية\nالبدائل بنفس المادة الفعالة\nتنبيهات التداخل الدوائي\nتقارير المبيعات اليومية\nاطلب تجربة\nالذكاء الاصطناعي قريباً\n\nكل الأساسية + أتمتة الإدخال\n\nكلّمنا للسعر\n\nقراءة الروشتة بالكاميرا\nإدخال فواتير الموردين تلقائياً\nكل مميزات الأساسية\nاحجز أولوية التفعيل\nالسحابة والفروع\n\nلأكتر من فرع ومخزن\n\nكلّمنا للسعر\n\nمزامنة الفروع كل أقل من دقيقة\nتطبيق صاحب الصيدلية\nالتحويل بين الفروع\nاطلب الباقة\nالفاتورة الإلكترونية قريباً\n\nللصيدليات المطلوب منها الإيصال الإلكتروني\n\nكلّمنا للسعر\n\nخطتنا: ربط مع منظومة الإيصال الإلكتروني\nأرشفة الفواتير\nاحجز أولوية التفعيل","plans":"اختار الباقة المناسبة لصيدليتك\n\nباقات مرنة تناسب حجم صيدليتك\n\nموصى بيها\nالأساسية\n\nللصيدليات الفردية\n\n111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©\n\nنقطة بيع سريعة\nالمخزون والصلاحية\nالبدائل بنفس المادة الفعالة\nتنبيهات التداخل الدوائي\nتقارير المبيعات اليومية\nاطلب تجربة\nالذكاء الاصطناعي قريباً\n\nكل الأساسية + أتمتة الإدخال\n\nكلّمنا للسعر\n\nقراءة الروشتة بالكاميرا\nإدخال فواتير الموردين تلقائياً\nكل مميزات الأساسية\nاحجز أولوية التفعيل\nالسحابة والفروع\n\nلأكتر من فرع ومخزن\n\nكلّمنا للسعر\n\nمزامنة الفروع كل أقل من دقيقة\nتطبيق صاحب الصيدلية\nالتحويل بين الفروع\nاطلب الباقة\nالفاتورة الإلكترونية قريباً\n\nللصيدليات المطلوب منها الإيصال الإلكتروني\n\nكلّمنا للسعر\n\nخطتنا: ربط مع منظومة الإيصال الإلكتروني\nأرشفة الفواتير\nاحجز أولوية التفعيل","raw":"111 Ø¬Ù†ÙŠÙ‡ ØªØ¬Ø±Ø¨Ø©","vis":"visible","html":"","poster":"https://jdyjgwotsayajmvnrqip.supabase.co/storage/v1/object/public/site/tour-4346e04d-80b2-43a4-9c7c-0d7b1f841212.jpg","bad":[]}
+2 FAILED
