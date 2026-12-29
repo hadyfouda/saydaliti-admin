@@ -12,7 +12,7 @@ export interface SiteField {
   key: string;
   label: string;
   kind: FieldKind;
-  /** no selector: not a text of the original page (offer, numbers) */
+  /** no selector: not a text of the original page (numbers) */
   sel?: string;
 }
 export interface SiteSection {
@@ -41,17 +41,15 @@ const pair = (key: string, title: string, body: string, sel: string, a = "h3", b
   f(`${key}.text`, body, "text", `${sel} ${b}`),
 ];
 
-const PLANS = ["الأساسية", "الذكاء الاصطناعي", "السحابة والفروع", "الفاتورة الإلكترونية"];
+const PLANS = ["الأساسية", "السحابة والفروع"];
 const PANELS: [string, string][] = [["sale", "البيع"], ["expiry", "المخزون والصلاحية"], ["ai", "الذكاء الاصطناعي"], ["delivery", "التوصيل"], ["branches", "الفروع"]];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 export const PRICE_SECTION: SiteSection = {
   id: "prices",
-  title: "الأسعار والعرض",
+  title: "الأسعار",
   at: "#plans",
   fields: [
-    f("offer.title", "عنوان العرض", "line"),
-    f("offer.text", "تفاصيل العرض", "text"),
     ...PLANS.map((name, i) => f(`plan${i + 1}.price`, `سعر «${name}»`, "lines", `.plan-grid .plan:nth-child(${i + 1}) .price`)),
   ],
 };
@@ -66,9 +64,11 @@ export const CONTACT_SECTION: SiteSection = {
 export const TEXT_SECTIONS: SiteSection[] = [
   {
     id: "hero",
-    title: "أول الصفحة",
+    title: "العرض وأول الصفحة",
     at: "#top",
     fields: [
+      f("offer.title", "العرض: العنوان", "line", ".hero .offer strong"),
+      f("offer.text", "العرض: التفاصيل", "text", ".hero .offer p"),
       f("hero.title", "العنوان الكبير", "line", ".hero h1"),
       f("hero.title2", "السطر التاني", "line", ".hero h1 em"),
       f("hero.text", "الكلام تحته", "text", ".hero-text > p"),
@@ -111,6 +111,17 @@ export const TEXT_SECTIONS: SiteSection[] = [
       f("dawa.text", "الكلام", "text", ".dawa .lead"),
       ...range(6).flatMap((i) => pair(`dawa${i}`, `كارت ${i}: العنوان`, `كارت ${i}: الكلام`, `.dawa-cards .mini:nth-child(${i})`)),
       f("dawa.note", "السطر الأخير", "text", ".dawa-note"),
+    ],
+  },
+  {
+    id: "move",
+    title: "نقل البيانات",
+    at: "#move",
+    fields: [
+      f("move.title", "العنوان", "line", "#move-title"),
+      f("move.text", "السطر تحته", "text", ".move .sub"),
+      ...range(4).flatMap((i) => pair(`move${i}`, `كارت ${i}: العنوان`, `كارت ${i}: الكلام`, `.move-cards .card:nth-child(${i})`)),
+      f("move.steps", "الخطوات", "list", ".move .steps"),
     ],
   },
   {
@@ -159,6 +170,8 @@ export const ALL_FIELDS: SiteField[] = [
 ];
 const BY_KEY = new Map(ALL_FIELDS.map((x) => [x.key, x]));
 
+/** typed as the offer's title: the offer is over, its box leaves the page (an empty field means "the original") */
+export const OFFER_OFF = "-";
 export const PHONE = /^01[0125]\d{8}$/;
 const FILE = /^(tour|dawa)-[0-9a-f-]{36}\.(mp4|jpg)$/;
 export const emptyContent = (): SiteContent => ({ text: {}, video: {} });
@@ -243,7 +256,7 @@ export function applyContent(doc: Document, content: SiteContent, mediaBase: str
     if (own) own.data = el.childElementCount ? `${value} ` : value;
     else el.prepend(value);
   }
-  putOffer(doc, content.text["offer.title"] || "", content.text["offer.text"] || "");
+  if (content.text["offer.title"] === OFFER_OFF) doc.querySelector(".hero .offer")?.remove();
   const call = content.text["contact.call"];
   if (call) {
     for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"]'))) {
@@ -256,21 +269,6 @@ export function applyContent(doc: Document, content: SiteContent, mediaBase: str
     const el = v ? doc.querySelector<HTMLVideoElement>(VIDEO_SLOTS[slot].box) : null;
     if (v && el && el.paused !== false) putVideo(doc, el, v, mediaBase);
   }
-}
-
-function putOffer(doc: Document, title: string, text: string): void {
-  doc.querySelector(".plans .offer")?.remove();
-  const grid = doc.querySelector(".plans .plan-grid");
-  if (!grid || (!title && !text)) return;
-  const box = doc.createElement("div");
-  box.className = "offer";
-  for (const [tag, value] of [["strong", title], ["p", text]] as const) {
-    if (!value) continue;
-    const el = doc.createElement(tag);
-    el.textContent = value;
-    box.append(el);
-  }
-  grid.before(box);
 }
 
 function putVideo(doc: Document, el: HTMLVideoElement, v: SiteVideo, mediaBase: string): void {
