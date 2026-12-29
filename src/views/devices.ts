@@ -1,10 +1,12 @@
-// صيدليتي — برنامج المطوّر: cloud devices (key, last seen, last sync, AI this month) + reset / revoke / unrevoke.
+// صيدليتي — برنامج المطوّر: which copies are in use (usage.ts), then the cloud devices (key, last seen, last sync, AI this month) + reset / revoke / unrevoke.
 // A change is a LIC-signed ticket sent to the `device` Edge Function (no admin write on the devices table).
 import { HW_RE, normalizeHardwareId, signTicket, type TicketOp } from "../core/codec";
-import { adminAiUsage, adminBranches, adminDevices, audit, sendDeviceTicket, type DeviceInfo } from "../app/cloud";
+import { adminAiUsage, adminBranches, adminDevices, adminUsage, audit, listCustomers, listLicenses, sendDeviceTicket, type DeviceInfo } from "../app/cloud";
+import { cloudDevices } from "../core/usage-state";
 import { signingKey } from "../app/session";
 import { confirmAction, errorText, field, fmtAgo, fmtDateTime, h, toast } from "../app/ui";
 import { ensureClock } from "./common";
+import { usageSection } from "./usage";
 
 const OP_TEXT: Record<TicketOp, { title: string; body: string; done: string; danger: boolean }> = {
   reset: {
@@ -80,7 +82,16 @@ export async function renderDevices(root: HTMLElement, rerender: () => void): Pr
   const box = h("section", { class: "card" }, h("h2", {}, "أجهزة السحابة"), h("p", { class: "muted" }, "بيحمّل…"));
   root.append(box);
   try {
-    const [devices, branches, usage] = await Promise.all([adminDevices(), adminBranches(), adminAiUsage()]);
+    const [all, branches, usage, signals, licenses, customers] = await Promise.all([
+      adminDevices(),
+      adminBranches(),
+      adminAiUsage(),
+      adminUsage().catch(() => null), // without the signals the rest of the screen still works
+      listLicenses(),
+      listCustomers(),
+    ]);
+    const devices = cloudDevices(all, licenses);
+    box.before(usageSection({ licenses, customers, devices: all, usage: signals }, async (id) => (await deviceAction("reset", id)) && rerender(), rerender));
     const q = h("input", { type: "search", placeholder: "دوّر بكود الجهاز أو الصيدلية" });
     const list = h("div", { class: "list" });
     const draw = () => {

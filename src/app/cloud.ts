@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FUNCTIONS_URL, SITE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../config";
 import { compareClock, type ClockCheck } from "../core/clock";
 import type { ImportPlan } from "../core/importer";
+import type { UsageRow } from "../core/usage-state";
 import { addOutbox, listOutbox, removeOutbox } from "./store";
 import { LEAD_STATUSES, type LeadStatus, type LeadRow } from "./leads-csv";
 import type { RxSubRow } from "./rx-subs";
@@ -503,6 +504,17 @@ export async function flushOutbox(): Promise<number> {
 
 export async function adminDevices(): Promise<DeviceInfo[]> {
   return arr<DeviceInfo>(must(await sb().rpc("saydaliti_admin_devices")));
+}
+
+// ---- «مين شغال؟» (Dec 30): the last daily signal of each device (migration 20261230000000)
+export { type UsageRow } from "../core/usage-state";
+
+export async function adminUsage(): Promise<UsageRow[]> {
+  return arr<UsageRow>(must(await sb().rpc("saydaliti_admin_usage")));
+}
+
+export async function markOwnDevice(hardwareId: string, own: boolean): Promise<void> {
+  must(await sb().rpc("saydaliti_admin_own_device", { p_hardware_id: hardwareId, p_own: own }));
 }
 
 export async function adminBranches(): Promise<BranchInfo[]> {
