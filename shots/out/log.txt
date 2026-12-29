@@ -8,7 +8,7 @@ ok   chrome: correcting: the duration is asked again
 ok   chrome: correcting: from today, no question
 ok   chrome: the right license is saved from today, the wrong one cancelled, nothing deleted
 ok   chrome: the other devices are not touched
-FAIL chrome: the log has the issue and the cancel -> [{"action":"key_import","hardware_id":null,"detail":{"purpose":"LIC","kid":2},"actor":"11111111-1111-1111-1111-111111111111"},{"action":"license_issue","hardware_id":"SAYD-AAAA-1111-0001","detail":{"fingerprint":"78bd2519c39ff3e5","kid":2,"expiry":"20270128","features":["base"],"plan":"trial","start":"today"},"actor":"11111111-1111-1111-1111-111111111111"},{"action":"license_cancel","hardware_id":"SAYD-AAAA-1111-0001","detail":{"fingerprint":"0000000000000001","expiry":"20271229","corrected_by":"78bd2519c39ff3e5"},"actor":"11111111-1111-1111-1111-111111111111"}]
+ok   chrome: the log has the issue and the cancel
 ok   chrome: the correction is over and the duration is empty again (a second press makes nothing)
 ok   chrome: the history shows the current one and the cancelled one
 ok   chrome: the cancel screen: what happens, what does not, the end on the device, the cloud
@@ -20,7 +20,7 @@ ok   chrome: over a lifetime license → asked first
 ok   chrome: refused → nothing made
 ok   chrome: offline: both wait on the phone and it says so
 ok   chrome: back online: the right one saved, the wrong one cancelled
-FAIL chrome: without the column: an error, nothing logged, the list still works -> undefined
+ok   chrome: without the column: an error, nothing logged, the list still works
 ok   chrome 320: nothing wider than the screen
 ok   chrome 390: nothing wider than the screen
 ok   chrome 1280: nothing wider than the screen
@@ -34,7 +34,7 @@ ok   webkit: correcting: the duration is asked again
 ok   webkit: correcting: from today, no question
 ok   webkit: the right license is saved from today, the wrong one cancelled, nothing deleted
 ok   webkit: the other devices are not touched
-FAIL webkit: the log has the issue and the cancel -> [{"action":"key_import","hardware_id":null,"detail":{"purpose":"LIC","kid":2},"actor":"11111111-1111-1111-1111-111111111111"},{"action":"license_issue","hardware_id":"SAYD-AAAA-1111-0001","detail":{"fingerprint":"d5c50cf1ebecb2dc","kid":2,"expiry":"20270128","features":["base"],"plan":"trial","start":"today"},"actor":"11111111-1111-1111-1111-111111111111"},{"action":"license_cancel","hardware_id":"SAYD-AAAA-1111-0001","detail":{"fingerprint":"0000000000000027","expiry":"20271229","corrected_by":"d5c50cf1ebecb2dc"},"actor":"11111111-1111-1111-1111-111111111111"}]
+ok   webkit: the log has the issue and the cancel
 ok   webkit: the correction is over and the duration is empty again (a second press makes nothing)
 ok   webkit: the history shows the current one and the cancelled one
 ok   webkit: the cancel screen: what happens, what does not, the end on the device, the cloud
@@ -46,8 +46,8 @@ ok   webkit: over a lifetime license → asked first
 ok   webkit: refused → nothing made
 ok   webkit: offline: both wait on the phone and it says so
 ok   webkit: back online: the right one saved, the wrong one cancelled
-FAIL webkit: without the column: an error, nothing logged, the list still works -> undefined
+ok   webkit: without the column: an error, nothing logged, the list still works
 ok   webkit 320: nothing wider than the screen
 ok   webkit 390: nothing wider than the screen
 ok   webkit 1280: nothing wider than the screen
-4 FAILED
+ALL OK
