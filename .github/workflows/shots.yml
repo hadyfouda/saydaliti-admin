@@ -1,0 +1,23 @@
+# temporary branch, never merged: opens this branch's build in real browsers with made-up data and saves pictures
+name: shots
+on:
+  push:
+    branches: [preview/license-cancel-shots]
+    paths: ["shots/*", "src/**", ".github/**"]
+concurrency: { group: license-shots, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  shots:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts && npm run build && node shots/prep.mjs && npm run build && cp -r dist /tmp/dist && git checkout -- src
+      - run: mkdir /tmp/t && cp shots/run.mjs /tmp/t/ && cd /tmp/t && npm init -y >/dev/null && npm i playwright@1.63.0 && npx playwright install --with-deps chromium webkit
+      - run: mkdir -p shots/out && rm -f shots/out/* && cd /tmp/t && (node run.mjs /tmp/dist $GITHUB_WORKSPACE/shots/out 2>&1 || true) | tee $GITHUB_WORKSPACE/shots/out/log.txt
+      - if: always()
+        run: git config user.name shots && git config user.email shots@users.noreply.github.com && git add -A shots/out && git commit -qm "pictures [skip ci]" && git push

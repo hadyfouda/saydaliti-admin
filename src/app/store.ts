@@ -1,6 +1,6 @@
 // صيدليتي — برنامج المطوّر: what stays on THIS phone (IndexedDB):
 //   keys    the imported key files, still encrypted exactly as they came from the laptop (no passphrase here)
-//   outbox  licenses / audit lines made while offline, sent to Supabase at the next sign-in
+//   outbox  licenses / cancellations / audit lines made while offline, sent to Supabase at the next sign-in
 import type { KeyFileRecord } from "../core/keyfile";
 
 const DB_NAME = "saydaliti-admin";
@@ -59,6 +59,7 @@ export async function deleteKey(id: string): Promise<void> {
 
 export type OutboxItem =
   | { seq?: number; kind: "license"; row: Record<string, unknown>; at: string }
+  | { seq?: number; kind: "cancel"; row: Record<string, unknown>; at: string }
   | { seq?: number; kind: "audit"; row: Record<string, unknown>; at: string };
 
 export async function addOutbox(item: OutboxItem): Promise<void> {

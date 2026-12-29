@@ -303,6 +303,8 @@ export interface LicenseRow {
   source: string;
   issued_at: string;
   superseded_at: string | null;
+  /** Cancelled by the developer: history only (migration 20261229000000). */
+  cancelled_at?: string | null;
 }
 
 export interface PaymentRow {
@@ -381,7 +383,7 @@ export async function listLicenses(): Promise<LicenseRow[]> {
 }
 
 /** Saves a license just issued; the older ones of the same device become history. Offline → outbox. */
-export async function recordLicense(row: Omit<LicenseRow, "id" | "issued_at" | "superseded_at" | "source"> & { issued_at?: string }): Promise<"saved" | "queued"> {
+export async function recordLicense(row: Omit<LicenseRow, "id" | "issued_at" | "superseded_at" | "cancelled_at" | "source"> & { issued_at?: string }): Promise<"saved" | "queued"> {
   const full = { ...row, source: "app", issued_at: row.issued_at || new Date().toISOString() };
   try {
     await insertLicense(full);
@@ -390,6 +392,31 @@ export async function recordLicense(row: Omit<LicenseRow, "id" | "issued_at" | "
     await addOutbox({ kind: "license", row: full, at: new Date().toISOString() });
     return "queued";
   }
+}
+
+/** Marks one license as cancelled. The row stays: nothing is deleted. False = it was cancelled before / is not there. */
+async function markCancelled(fingerprint: string, at: string): Promise<boolean> {
+  const res = await sb().from("saydaliti_licenses").update({ cancelled_at: at }).eq("fingerprint", fingerprint).is("cancelled_at", null).select("id");
+  return arr(must(res)).length > 0;
+}
+
+export async function cancelLicense(l: { fingerprint: string; hardware_id: string; expiry: string }): Promise<void> {
+  if (!(await markCancelled(l.fingerprint, new Date().toISOString()))) throw new Error("الترخيص ده اتلغى قبل كده. افتح الصفحة تاني.");
+  await audit("license_cancel", l.hardware_id, { fingerprint: l.fingerprint, expiry: l.expiry });
+}
+
+/** The wrong license, after the right one was made: never lost when the connection drops (→ outbox). */
+export async function cancelCorrected(l: { fingerprint: string; hardware_id: string; expiry: string }, correctedBy: string): Promise<"saved" | "queued"> {
+  const at = new Date().toISOString();
+  let result: "saved" | "queued" = "saved";
+  try {
+    await markCancelled(l.fingerprint, at);
+  } catch {
+    await addOutbox({ kind: "cancel", row: { fingerprint: l.fingerprint }, at });
+    result = "queued";
+  }
+  await audit("license_cancel", l.hardware_id, { fingerprint: l.fingerprint, expiry: l.expiry, corrected_by: correctedBy });
+  return result;
 }
 
 async function insertLicense(row: Record<string, unknown>): Promise<void> {
@@ -430,7 +457,7 @@ export async function deletePayment(id: string): Promise<void> {
 export type AuditAction =
   | "license_issue" | "support_pass" | "device_reset" | "device_revoke" | "device_unrevoke"
   | "customer_save" | "customer_delete" | "payment_add" | "payment_delete" | "import" | "key_import"
-  | "renewal_reminder";
+  | "renewal_reminder" | "license_cancel";
 
 /** Append-only log. Offline / failed → outbox (an action must never be lost from the log). */
 export async function audit(action: AuditAction, hardwareId: string | null, detail: Record<string, unknown> = {}): Promise<void> {
@@ -464,6 +491,7 @@ export async function flushOutbox(): Promise<number> {
   for (const item of items) {
     try {
       if (item.kind === "license") await insertLicense(item.row);
+      else if (item.kind === "cancel") await markCancelled(String(item.row.fingerprint), item.at);
       else must(await sb().from("saydaliti_admin_audit").insert({ ...item.row, actor: data.user.id, detail: { ...(item.row.detail as object), offline_at: item.at } }));
       if (item.seq !== undefined) await removeOutbox(item.seq);
     } catch {

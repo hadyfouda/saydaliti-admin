@@ -24,6 +24,14 @@ textarea.token { font-family: ui-monospace, Consolas, monospace; font-size: .8re
 .reminder .device p { margin: 0; }
 .reminder .actions { margin-top: 8px; align-items: center; }
 .info-line { min-height: 3.2em; margin: 0 0 8px; }
+/* where the new license ends, before the button */
+.end-box, .fix-box { margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.end-box p, .fix-box p { margin: 0 0 6px; }
+.end-box p:last-child { margin-bottom: 0; }
+.fix-box { border-color: var(--warn); }
+.end-choice { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; }
+.end-choice input { width: auto; margin-top: 6px; }
+.dialog-body h4 { margin: 12px 0 4px; }
 .result { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .stat { border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; color: var(--muted); background: var(--card); }

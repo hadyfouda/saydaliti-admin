@@ -1,11 +1,12 @@
 // صيدليتي — برنامج المطوّر: customers (pharmacies), their devices / licenses, payments, import + CSV export.
 import { toCsv } from "../core/csv";
 import { planImport } from "../core/importer";
+import { currentLicenses } from "../core/license-state";
 import { FEATURE_LABELS, formatYmd, licenseStatus, PLAN_LABELS, STATUS_LABELS } from "../core/plans";
 import { soonDaysFor } from "../core/reminders";
 import { addPayment, deleteCustomer, deletePayment, listCustomers, listLicenses, listPayments, runImport, saveCustomer, type CustomerRow, type LicenseRow, type PaymentRow } from "../app/cloud";
 import { confirmAction, download, errorText, field, h, modal, toast, whatsappLink } from "../app/ui";
-import { currentLicenses, isTrustedKid } from "./licenses";
+import { isTrustedKid } from "./licenses";
 
 function customerForm(c: Partial<CustomerRow>): { el: HTMLElement; read: () => Partial<CustomerRow> & { name: string } } {
   const name = h("input", { value: c.name || "", maxlength: 120, required: true });
