@@ -2,6 +2,7 @@
 // and the app icon (whatever screen is open).
 import { renewalReminders, type ReminderLog, type Reminders } from "../core/reminders";
 import { currentLicenses } from "../core/license-state";
+import { cloudDevices } from "../core/usage-state";
 import { isTrustedKid } from "../views/licenses";
 import { adminDevices, listCustomers, listLicenses, listReminders, type CustomerRow, type DeviceInfo } from "./cloud";
 import { listOutbox } from "./store";
@@ -79,7 +80,7 @@ export async function loadReminders(): Promise<ReminderData> {
     setIconBadge(count);
     listener();
   }
-  return { customers, devices, reminders, nowMs };
+  return { customers, devices: cloudDevices(devices, licenses), reminders, nowMs };
 }
 
 /** At most once every 10 minutes, and never an error on the screen. True = new data was loaded. */
