@@ -41,7 +41,7 @@ const pair = (key: string, title: string, body: string, sel: string, a = "h3", b
   f(`${key}.text`, body, "text", `${sel} ${b}`),
 ];
 
-const PLANS = ["الأساسية", "السحابة والفروع"];
+const PLANS = ["الأساسية", "سحابة لفرع واحد", "السحابة والفروع"];
 const PANELS: [string, string][] = [["sale", "البيع"], ["expiry", "المخزون والصلاحية"], ["ai", "الذكاء الاصطناعي"], ["delivery", "التوصيل"], ["branches", "الفروع"]];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
