@@ -59,7 +59,7 @@ export function toast(message: string, kind: "ok" | "error" | "info" = "info"): 
 }
 
 /** A modal with buttons; resolves with the chosen value (or null when closed). */
-export function modal<T>(title: string, body: Child | Child[], buttons: { label: string; value: T; kind?: "primary" | "danger" }[]): Promise<T | null> {
+export function modal<T>(title: string, body: Child | Child[], buttons: { label: string; value: T; kind?: "primary" | "danger" }[], closeLabel = "إلغاء"): Promise<T | null> {
   return new Promise((resolve) => {
     const close = (v: T | null) => {
       overlay.remove();
@@ -73,7 +73,7 @@ export function modal<T>(title: string, body: Child | Child[], buttons: { label:
         { class: "dialog", role: "dialog", "aria-modal": "true" },
         h("h3", {}, title),
         h("div", { class: "dialog-body" }, ...(Array.isArray(body) ? body : [body])),
-        h("div", { class: "row end" }, ...buttons.map((b) => h("button", { class: `btn ${b.kind ?? ""}`, onclick: () => close(b.value) }, b.label)), h("button", { class: "btn ghost", onclick: () => close(null) }, "إلغاء"))
+        h("div", { class: "row end" }, ...buttons.map((b) => h("button", { class: `btn ${b.kind ?? ""}`, onclick: () => close(b.value) }, b.label)), h("button", { class: "btn ghost", onclick: () => close(null) }, closeLabel))
       )
     );
     document.body.append(overlay);
