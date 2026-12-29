@@ -1,4 +1,4 @@
-// صيدليتي — برنامج المطوّر: «الموقع» (Dec 24) — saydaliti.site without code: the two videos, prices + offer, numbers
+// صيدليتي — برنامج المطوّر: «الموقع» (Dec 24) — saydaliti.site without code: the two videos, prices, offer, numbers
 // and every text of the page. Changes stay on this device as a draft → «معاينة» shows the real page with them →
 // «انشر» makes them live. Every publish is a version, and any of the last ten can be brought back.
 import { cleanSiteFiles, listSiteVersions, publishSite, siteFilesExist, siteOriginal, uploadSiteFile, type SiteVersion } from "../app/cloud";
@@ -14,7 +14,7 @@ const BIG_VIDEO = 10 * MB;
 const MONTH_MB = 5 * 1024;
 const DRAFT_KEY = "saydaliti-admin-site-draft";
 const HINTS: Record<string, string> = {
-  "offer.title": "سيبه فاضي ومفيش عرض هيظهر.",
+  "offer.title": "لما العرض يخلص، اكتب - بس، والعرض هيختفي من الموقع.",
   "contact.wa": "كل زراير الواتساب في الموقع.",
   "contact.call": "زرار الاتصال والرقم في آخر الصفحة.",
 };
