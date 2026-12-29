@@ -122,7 +122,7 @@ function finishGroups(byKey: Map<string, ReminderGroup>): ReminderGroup[] {
   return groups.sort((a, b) => (first(a) === first(b) ? a.key.localeCompare(b.key) : first(a) - first(b)));
 }
 
-/** `licenses` = the current license of every device (views/licenses.ts → currentLicenses). */
+/** `licenses` = the current license of every device (core/license-state.ts → currentLicenses). */
 export function renewalReminders(input: {
   licenses: ReminderLicense[];
   customers: ReminderCustomer[];
