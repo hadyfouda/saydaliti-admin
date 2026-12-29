@@ -34,7 +34,7 @@ async function open(browser, w, width = 390) {
     if (u.pathname.endsWith("/rpc/saydaliti_server_time")) return send(new Date().toISOString());
     if (u.pathname.includes("/rpc/")) return send([]);
     if (u.pathname.endsWith("/saydaliti_customers")) return send([{ id: "c1", name: "صيدلية الأمل (تجربة)", phone: null, tenant_id: null }]);
-    if (u.pathname.endsWith("/saydaliti_admin_audit")) { if (m === "POST") { if (w.down) return route.abort(); w.audit.push(r.postDataJSON()); return send([], 201); } return send([]); }
+    if (u.pathname.endsWith("/saydaliti_admin_audit")) { if (m === "POST") { if (w.down) return route.abort(); const a = r.postDataJSON(); if (a.action !== "key_import") w.audit.push(a); return send([], 201); } return send([]); }
     if (u.pathname.endsWith("/saydaliti_licenses")) {
       if (m === "GET") return send([...w.rows].sort((a, b) => (a.issued_at < b.issued_at ? 1 : -1)));
       if (w.down) return route.abort();

@@ -31,6 +31,7 @@ textarea.token { font-family: ui-monospace, Consolas, monospace; font-size: .8re
 .fix-box { border-color: var(--warn); }
 .end-choice { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; }
 .end-choice input { width: auto; margin-top: 6px; }
+.code { display: inline-block; white-space: nowrap; }
 .dialog-body h4 { margin: 12px 0 4px; }
 .result { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }

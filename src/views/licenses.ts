@@ -241,7 +241,9 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
         wrong ? h("p", { class: fixed === "saved" ? "muted small" : "warn small" }, fixed === "saved" ? "الترخيص الغلط اتلغى ✓" : "الترخيص الغلط لسه ما اتلغاش: هيتلغي أول ما النت يرجع.") : "",
         endsBefore(expiry, wrong ? wrong.expiry : shown.running)
           ? h("p", { class: "small" }, "لو القديم متركّب على الجهاز، حط ده مكانه. البرنامج هيقول إنه أقصر من الحالي: علّم «فهمت» واحفظ.")
-          : ""
+          : "",
+        // 1.0.0 refuses every license in Settings while the device has a running one (license-preview.ts)
+        wrong || shown.running ? h("p", { class: "warn small" }, "لو البرنامج قال «صيغة الترخيص غير صحيحة»، يبقى نسخته قديمة ومحتاجة تحديث الأول.") : ""
       );
       if (wrong) stopCorrecting();
       plan.value = "";
@@ -329,6 +331,8 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
     const byCustomer = new Map(customers.map((c) => [c.id, c.name]));
     const planName = (l: LicenseRow) => PLAN_LABELS[l.plan as Plan] || l.plan;
 
+    const endText = (l: LicenseRow) => (l.expiry === "lifetime" ? "" : `، ينتهي ${dayText(l.expiry)}`);
+
     const cancel = async (l: LicenseRow) => {
       const before = currentLicenses(licenses.filter((x) => x !== l)).find((x) => x.hardware_id === l.hardware_id);
       const ended = licenseStatus(l.expiry, Date.now()).status === "expired";
@@ -336,7 +340,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       const ok = await modal(
         "إلغاء الترخيص",
         [
-          h("p", {}, `«${planName(l)}»، بينتهي ${dayText(l.expiry)}، للجهاز `, h("span", { dir: "ltr" }, l.hardware_id)),
+          h("p", {}, `«${planName(l)}»${endText(l)}، للجهاز `, h("span", { dir: "ltr", class: "code" }, l.hardware_id)),
           h("h4", {}, "اللي هيحصل هنا"),
           h("p", {}, before ? `هيتعلّم ملغي ويفضل في السجل، ويرجع اللي قبله هو الحالي (${dayText(before.expiry)}).` : "هيتعلّم ملغي ويفضل في السجل، والترخيص الجاي للجهاز يبدأ من النهارده."),
           ...(ended
@@ -384,7 +388,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
               "p",
               { class: "small" },
               cur && st
-                ? `${byCustomer.get(l.customer_id || "") || "من غير عميل"} — ${planName(l)} — ينتهي ${dayText(l.expiry)}${st.daysLeft !== null && st.daysLeft >= 0 ? ` (باقي ${st.daysLeft} يوم)` : ""} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`
+                ? `${byCustomer.get(l.customer_id || "") || "من غير عميل"} — ${planName(l)}${endText(l)}${st.daysLeft !== null && st.daysLeft >= 0 ? ` (باقي ${st.daysLeft} يوم)` : ""} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`
                 : `${byCustomer.get(l.customer_id || "") || "من غير عميل"} — مفيش ترخيص حالي`
             ),
             h(
@@ -415,7 +419,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
                     h(
                       "p",
                       { class: `small ${x.cancelled_at ? "muted" : ""}` },
-                      `${planName(x)}، اتعمل ${fmtDateTime(x.issued_at)}، ينتهي ${dayText(x.expiry)}: `,
+                      `${planName(x)}، اتعمل ${fmtDateTime(x.issued_at)}${endText(x)}: `,
                       h("strong", {}, x.cancelled_at ? `ملغي ${fmtDateTime(x.cancelled_at)}` : x === cur ? "الحالي" : "قديم")
                     )
                   )
