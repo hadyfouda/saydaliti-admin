@@ -159,7 +159,7 @@ export const ALL_FIELDS: SiteField[] = [
 ];
 const BY_KEY = new Map(ALL_FIELDS.map((x) => [x.key, x]));
 
-/** typed as the offer's title: the offer is over, its box leaves the page (an empty field means "the original") */
+/** the offer's box is hidden in the page itself and shows only while a title is published for it; this title hides it too */
 export const OFFER_OFF = "-";
 export const PHONE = /^01[0125]\d{8}$/;
 const FILE = /^(tour|dawa)-[0-9a-f-]{36}\.(mp4|jpg)$/;
@@ -245,7 +245,8 @@ export function applyContent(doc: Document, content: SiteContent, mediaBase: str
     if (own) own.data = el.childElementCount ? `${value} ` : value;
     else el.prepend(value);
   }
-  if (content.text["offer.title"] === OFFER_OFF) doc.querySelector(".hero .offer")?.remove();
+  const offer = content.text["offer.title"];
+  doc.querySelector(".hero .offer")?.toggleAttribute("hidden", !offer || offer === OFFER_OFF);
   const call = content.text["contact.call"];
   if (call) {
     for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"]'))) {
