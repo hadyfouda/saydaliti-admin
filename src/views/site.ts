@@ -14,7 +14,7 @@ const BIG_VIDEO = 10 * MB;
 const MONTH_MB = 5 * 1024;
 const DRAFT_KEY = "saydaliti-admin-site-draft";
 const HINTS: Record<string, string> = {
-  "offer.title": "لما العرض يخلص، اكتب - بس، والعرض هيختفي من الموقع.",
+  "offer.title": "العرض مخفي دلوقتي. اكتب عنوان جديد وانشر، والعرض هيظهر في أول الصفحة. ولما يخلص رجّع الخانة للأصلي أو اكتب - بس.",
   "contact.wa": "كل زراير الواتساب في الموقع.",
   "contact.call": "زرار الاتصال والرقم في آخر الصفحة.",
 };
