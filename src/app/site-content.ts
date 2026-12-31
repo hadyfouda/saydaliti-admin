@@ -41,7 +41,7 @@ const pair = (key: string, title: string, body: string, sel: string, a = "h3", b
   f(`${key}.text`, body, "text", `${sel} ${b}`),
 ];
 
-const PLANS = ["الأساسية", "سحابة لفرع واحد", "السحابة والفروع"];
+const PLANS = ["برنامج صيدليتي", "المتابعة", "السحابة"];
 const PANELS: [string, string][] = [["sale", "البيع"], ["expiry", "المخزون والصلاحية"], ["ai", "الذكاء الاصطناعي"], ["delivery", "التوصيل"], ["branches", "الفروع"]];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -159,7 +159,7 @@ export const ALL_FIELDS: SiteField[] = [
 ];
 const BY_KEY = new Map(ALL_FIELDS.map((x) => [x.key, x]));
 
-/** the offer's box is hidden in the page itself and shows only while a title is published for it; this title hides it too */
+/** the offer's box shows as written in the page (or as published); this title hides it */
 export const OFFER_OFF = "-";
 export const PHONE = /^01[0125]\d{8}$/;
 const FILE = /^(tour|dawa)-[0-9a-f-]{36}\.(mp4|jpg)$/;
@@ -246,7 +246,7 @@ export function applyContent(doc: Document, content: SiteContent, mediaBase: str
     else el.prepend(value);
   }
   const offer = content.text["offer.title"];
-  doc.querySelector(".hero .offer")?.toggleAttribute("hidden", !offer || offer === OFFER_OFF);
+  doc.querySelector(".hero .offer")?.toggleAttribute("hidden", offer === OFFER_OFF);
   const call = content.text["contact.call"];
   if (call) {
     for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"]'))) {
