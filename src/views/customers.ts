@@ -1,7 +1,7 @@
 // صيدليتي — برنامج المطوّر: customers (pharmacies), their devices / licenses, payments, import + CSV export.
 import { toCsv } from "../core/csv";
 import { planImport } from "../core/importer";
-import { currentLicenses } from "../core/license-state";
+import { currentLicenses, customerTenant, placeText } from "../core/license-state";
 import { FEATURE_LABELS, formatYmd, licenseStatus, STATUS_LABELS } from "../core/plans";
 import { END_LABELS, packageStates, planName } from "../core/purchase";
 import { soonDaysFor } from "../core/reminders";
@@ -90,7 +90,8 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
         const details = h("details", {});
         details.append(
           h("summary", {}, h("strong", {}, c.name), " ", worst ? h("span", { class: `pill ${worst.status}` }, STATUS_LABELS[worst.status]) : null, h("span", { class: "muted small" }, ` — ${mine.length} جهاز — مدفوع ${paid.toLocaleString("ar-EG")} ج`)),
-          h("p", { class: "small" }, [c.pharmacist_name, c.city, c.tenant_id].filter(Boolean).join(" — ") || "—"),
+          h("p", { class: "small" }, [c.pharmacist_name, c.city].filter(Boolean).join(" — ") || "—"),
+          customerTenant(c, licenses) ? h("p", { class: "small" }, "معرف الصيدلية (للسحابة): ", h("strong", { dir: "ltr" }, customerTenant(c, licenses))) : "",
           c.phone ? h("a", { class: "btn small", href: whatsappLink("", c.phone), target: "_blank", rel: "noopener noreferrer" }, `واتساب ${c.phone}`) : "",
           c.notes ? h("p", { class: "muted small" }, c.notes) : "",
           h("h4", {}, "الأجهزة"),
@@ -101,6 +102,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
               { class: "row between small" },
               h("span", { dir: "ltr" }, l.hardware_id),
               h("span", {}, `${planName(l)} — ${endsText(l)} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`),
+              placeText(l) ? h("span", {}, placeText(l)) : null,
               h("span", { class: `pill ${st.status}` }, STATUS_LABELS[st.status]),
               h("button", { class: "btn small", onclick: () => goIssue({ hardwareId: l.hardware_id, customerId: c.id }) }, "جدّد")
             );
@@ -161,7 +163,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
               {
                 class: "btn small",
                 onclick: async () => {
-                  const f = customerForm(c);
+                  const f = customerForm({ ...c, tenant_id: customerTenant(c, licenses) || null });
                   if ((await modal("تعديل العميل", f.el, [{ label: "احفظ", value: true, kind: "primary" }])) !== true) return;
                   try {
                     await saveCustomer(f.read());

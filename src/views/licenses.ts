@@ -1,10 +1,10 @@
 // صيدليتي — برنامج المطوّر: issue a license (new / renew / change packages) + inspect a pasted license.
 import { HW_RE, KEY_SETS, inspectLicense, normalizeHardwareId, signLicense, tokenFingerprint } from "../core/codec";
-import { currentLicenses, endsBefore, licenseHistory, previewIssue, type IssuePreview, type StartMode } from "../core/license-state";
+import { currentLicenses, customerTenant, endsBefore, licenseHistory, placeText, previewIssue, type IssuePreview, type StartMode } from "../core/license-state";
 import { FEATURE_LABELS, formatYmd, licenseStatus, normalizeFeatures, PLAN_LABELS, PLANS, STATUS_LABELS, validateLicenseForm } from "../core/plans";
 import { ADD_LABELS, ADD_PLANS, END_KEYS, END_LABELS, FIRST_FOLLOW_UP, licenseEnds, packageStates, planName, PURCHASE, PURCHASE_LABEL, PURCHASE_MIN_VERSION, purchaseEnds, purchaseProblems, type EndKey } from "../core/purchase";
 import { dayText, soonDaysFor } from "../core/reminders";
-import { audit, cancelCorrected, cancelLicense, listCustomers, listLicenses, recordLicense, type CustomerRow, type LicenseRow } from "../app/cloud";
+import { audit, cancelCorrected, cancelLicense, keepCustomerTenant, listCustomers, listLicenses, recordLicense, type CustomerRow, type LicenseRow } from "../app/cloud";
 import { signingKey } from "../app/session";
 import { confirmAction, errorText, field, fmtDateTime, h, modal, toast } from "../app/ui";
 import { ensureClock, tokenBox } from "./common";
@@ -226,12 +226,14 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
     resetStart();
   });
   customDays.addEventListener("input", resetStart);
-  customer.addEventListener("change", () => {
+  const fillTenant = () => {
     const c = customers.find((x) => x.id === customer.value);
-    if (c?.tenant_id && !tenant.value) tenant.value = c.tenant_id;
-  });
+    if (c && !tenant.value) tenant.value = customerTenant(c, licenses);
+  };
+  customer.addEventListener("change", fillTenant);
   if (prefill?.hardwareId) fillFromCurrent();
   else resetStart();
+  fillTenant(); // «+ جهاز / ترخيص» from the customer's page: another branch keeps the same id
 
   const issue = h("button", { class: "btn primary big" }, "اعمل الترخيص");
   issue.addEventListener("click", async () => {
@@ -294,6 +296,15 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       });
       await audit("license_issue", form.hardwareId, { fingerprint: fp, kid, expiry, features, plan: plan.value, start, ...(shownEnds ? { ends: shownEnds } : {}) });
       const fixed = wrong ? await cancelCorrected(wrong, fp) : null;
+      if (c && !c.tenant_id && form.tenantId && saved === "saved") {
+        // the license is already made and saved: a failure here must not look like a failed license
+        try {
+          await keepCustomerTenant(c.id, form.tenantId);
+          c.tenant_id = form.tenantId;
+        } catch {
+          toast("الترخيص اتعمل، بس معرف الصيدلية ما اتكتبش في بيانات العميل. اكتبه بإيدك.", "error");
+        }
+      }
       out.append(
         tokenBox(
           shownEnds ? `ترخيص ${form.hardwareId} — البرنامج من غير انتهاء` : `ترخيص ${form.hardwareId} — ينتهي ${dayText(expiry)}`,
@@ -459,6 +470,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
                 ? `${byCustomer.get(l.customer_id || "") || "من غير عميل"} — ${planName(l)}${endText(l)}${st.daysLeft !== null && st.daysLeft >= 0 ? ` (باقي ${st.daysLeft} يوم)` : ""} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`
                 : `${byCustomer.get(l.customer_id || "") || "من غير عميل"} — مفيش ترخيص حالي`
             ),
+            placeText(l) ? h("p", { class: "small" }, placeText(l)) : null,
             h(
               "div",
               { class: "row" },
