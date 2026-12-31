@@ -1,7 +1,8 @@
 // صيدليتي — برنامج المطوّر: issue a license (new / renew / change packages) + inspect a pasted license.
 import { HW_RE, KEY_SETS, inspectLicense, normalizeHardwareId, signLicense, tokenFingerprint } from "../core/codec";
 import { currentLicenses, endsBefore, licenseHistory, previewIssue, type IssuePreview, type StartMode } from "../core/license-state";
-import { FEATURE_LABELS, formatYmd, licenseStatus, normalizeFeatures, PLAN_LABELS, PLANS, STATUS_LABELS, validateLicenseForm, type Plan } from "../core/plans";
+import { FEATURE_LABELS, formatYmd, licenseStatus, normalizeFeatures, PLAN_LABELS, PLANS, STATUS_LABELS, validateLicenseForm } from "../core/plans";
+import { ADD_LABELS, ADD_PLANS, END_KEYS, END_LABELS, FIRST_FOLLOW_UP, licenseEnds, packageStates, planName, PURCHASE, PURCHASE_LABEL, PURCHASE_MIN_VERSION, purchaseEnds, purchaseProblems, type EndKey } from "../core/purchase";
 import { dayText, soonDaysFor } from "../core/reminders";
 import { audit, cancelCorrected, cancelLicense, listCustomers, listLicenses, recordLicense, type CustomerRow, type LicenseRow } from "../app/cloud";
 import { signingKey } from "../app/session";
@@ -11,6 +12,9 @@ import { ensureClock, tokenBox } from "./common";
 export function isTrustedKid(kid: number): boolean {
   return KEY_SETS.LIC.some((k) => k.kid === kid);
 }
+
+const partsText = (parts: ReturnType<typeof packageStates>): string => parts.map((p) => `${END_LABELS[p.key]} ${p.status === "expired" ? "انتهت" : "لحد"} ${dayText(p.end)}`).join("، ");
+const currentText = (l: LicenseRow): string => `البرنامج مشترى${packageStates(l, Date.now()).length ? `، ${partsText(packageStates(l, Date.now()))}` : ""}`;
 
 export async function renderLicenses(root: HTMLElement, cloudReady: boolean, prefill?: { hardwareId?: string; customerId?: string }): Promise<void> {
   let customers: CustomerRow[] = [];
@@ -34,8 +38,17 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
   const customer = h("select", {}, h("option", { value: "" }, "— من غير عميل —"), ...customers.map((c) => h("option", { value: c.id }, c.name)));
   const hw = h("input", { dir: "ltr", placeholder: "SAYD-XXXX-XXXX-XXXX", autocomplete: "off", value: prefill?.hardwareId || "" });
   const deviceType = h("select", {}, h("option", { value: "pc" }, "كمبيوتر"), h("option", { value: "tablet" }, "تابلت"), h("option", { value: "phone" }, "موبايل"));
-  const plan = h("select", {}, h("option", { value: "" }, "— اختار المدة —"), ...PLANS.map((p) => h("option", { value: p }, PLAN_LABELS[p])));
+  const plan = h("select", {}, h("option", { value: "" }, "— اختار المدة —"), h("option", { value: PURCHASE }, PURCHASE_LABEL), ...PLANS.map((p) => h("option", { value: p }, PLAN_LABELS[p])));
   const customDays = h("input", { type: "number", min: 1, max: 3650, value: 30, hidden: true });
+  // bought once: what is added to each monthly package (the follow-up also when nothing is ticked)
+  const addSelect = () => h("select", {}, ...ADD_PLANS.map((p) => h("option", { value: p }, ADD_LABELS[p])));
+  const add: Record<EndKey, HTMLSelectElement> = { updates: addSelect(), cloud: addSelect(), ai: addSelect() };
+  const addRows = {} as Record<EndKey, HTMLElement>;
+  for (const k of END_KEYS) addRows[k] = field(END_LABELS[k], add[k]);
+  const addBox = h("div", { class: "grid2", hidden: true }, ...END_KEYS.map((k) => addRows[k]));
+  const buying = () => plan.value === PURCHASE;
+  /** The plan as the cloud and the expiry rules know it: a purchase is a license without an end. */
+  const planValue = () => (buying() ? "lifetime" : plan.value);
   const tier = h("select", {}, h("option", { value: "base" }, "أساسي"), h("option", { value: "pro" }, "برو"));
   const addon = (name: string) => h("input", { type: "checkbox", value: name });
   const ai = addon("ai");
@@ -61,11 +74,38 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
   const preview = (nowMs: number): IssuePreview | null => {
     if (!plan.value) return null;
     const cur = currentOf(normalizeHardwareId(hw.value));
-    return previewIssue({ plan: plan.value, customDays: customDays.value, currentExpiry: cur && isTrustedKid(cur.kid) ? cur.expiry : null, correcting: Boolean(correcting), nowMs });
+    return previewIssue({ plan: planValue(), customDays: customDays.value, currentExpiry: cur && isTrustedKid(cur.kid) ? cur.expiry : null, correcting: Boolean(correcting), nowMs });
   };
   const endOf = (p: IssuePreview): string | null => (start === null ? null : start === "extend" && p.extend ? p.extend : p.today);
 
+  const formFeatures = () => normalizeFeatures([tier.value, ...[ai, cloud, einv].filter((c) => c.checked).map((c) => c.value)]);
+  const newEnds = (nowMs: number) =>
+    purchaseEnds({ add: { updates: add.updates.value, cloud: add.cloud.value, ai: add.ai.value }, current: trustedCurrent(), features: formFeatures(), nowMs });
+  const trustedCurrent = () => {
+    const cur = currentOf(normalizeHardwareId(hw.value));
+    return cur && isTrustedKid(cur.kid) ? cur : null;
+  };
+  /** The device holds an older lifetime license: everything in it is without an end, and the purchase puts ends. */
+  const losesLifetime = () => {
+    const cur = trustedCurrent();
+    return buying() && cur?.expiry === "lifetime" && !licenseEnds(cur.license_text);
+  };
+
   const paintEnd = () => {
+    addBox.hidden = !buying();
+    addRows.cloud.hidden = !cloud.checked;
+    addRows.ai.hidden = !ai.checked;
+    if (buying()) {
+      const ends = newEnds(Date.now());
+      endBox.replaceChildren(
+        h("p", {}, h("strong", {}, "البرنامج: من غير تاريخ انتهاء.")),
+        ...END_KEYS.filter((k) => k === "updates" || formFeatures().includes(k)).map((k) => h("p", {}, `${END_LABELS[k]}: `, h("strong", {}, ends[k] ? `لحد ${dayText(ends[k]!)}` : k === "updates" ? "مفيش" : "اختار المدة"))),
+        h("p", { class: "muted small" }, `محتاج الإصدار ${PURCHASE_MIN_VERSION} أو أحدث على الجهاز. النسخة الأقدم بترفضه وتفضل على ترخيصها.`),
+        losesLifetime() ? h("p", { class: "warn small" }, "الجهاز ده عليه ترخيص مدى الحياة لكل حاجة. الجديد هيخلّي المتابعة والباقات ليها تاريخ.") : "",
+        known ? "" : h("p", { class: "warn small" }, "مش شايف تراخيص السحابة دلوقتي، فالمدة محسوبة من النهارده. لو الجهاز له ترخيص شغال، ادخل السحابة الأول.")
+      );
+      return;
+    }
     let p: IssuePreview | null = null;
     try {
       p = preview(Date.now());
@@ -115,7 +155,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
     customDays.hidden = true;
     out.replaceChildren();
     fixBox.replaceChildren(
-      h("p", {}, `بتصحّح ترخيص «${PLAN_LABELS[l.plan as Plan] || l.plan}» اللي بينتهي ${dayText(l.expiry)}. اختار المدة الصح واعمل الترخيص، والغلط هيتلغي لوحده.`),
+      h("p", {}, `بتصحّح ترخيص «${planName(l)}»${licenseEnds(l.license_text) ? "" : ` اللي بينتهي ${dayText(l.expiry)}`}. اختار المدة الصح واعمل الترخيص، والغلط هيتلغي لوحده.`),
       h("button", { class: "btn small", onclick: stopCorrecting }, "سيب التصحيح")
     );
     fixBox.hidden = false;
@@ -151,10 +191,16 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       return;
     }
     const st = licenseStatus(cur.expiry, Date.now(), { trusted: isTrustedKid(cur.kid), soonDays: soonDaysFor(cur) });
-    info.textContent = `الترخيص الحالي: ${formatYmd(cur.expiry)} — ${STATUS_LABELS[st.status]}.`;
+    info.textContent = `الترخيص الحالي: ${licenseEnds(cur.license_text) ? currentText(cur) : `${formatYmd(cur.expiry)} — ${STATUS_LABELS[st.status]}`}.`;
     fillFrom(cur);
+    resetStart();
   };
   const fillFrom = (cur: LicenseRow) => {
+    // a bought program is renewed as one: only its packages get longer
+    if (licenseEnds(cur.license_text) && !correcting) {
+      plan.value = PURCHASE;
+      for (const k of END_KEYS) add[k].value = "";
+    }
     tier.value = cur.features.includes("pro") ? "pro" : "base";
     ai.checked = cur.features.includes("ai");
     cloud.checked = cur.features.includes("cloud");
@@ -168,7 +214,14 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
   // as soon as the code is complete (typed or pasted), so the end date on the screen is right before any tap
   hw.addEventListener("input", () => HW_RE.test(normalizeHardwareId(hw.value)) && fillFromCurrent());
   hw.addEventListener("change", () => normalizeHardwareId(hw.value) !== filled && fillFromCurrent());
+  const defaultFollowUp = () => {
+    // the first purchase comes with a year of follow-up; a device that has one is not given another by default
+    const cur = trustedCurrent();
+    add.updates.value = cur && licenseEnds(cur.license_text) ? "" : FIRST_FOLLOW_UP;
+  };
+  for (const el of [add.updates, add.cloud, add.ai, ai, cloud, tier]) el.addEventListener("change", paintEnd);
   plan.addEventListener("change", () => {
+    if (buying()) defaultFollowUp();
     customDays.hidden = plan.value !== "custom";
     resetStart();
   });
@@ -183,7 +236,8 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
   const issue = h("button", { class: "btn primary big" }, "اعمل الترخيص");
   issue.addEventListener("click", async () => {
     out.replaceChildren();
-    const features = normalizeFeatures([tier.value, ...[ai, cloud, einv].filter((c) => c.checked).map((c) => c.value)]);
+    const features = formFeatures();
+    const purchase = buying();
     const form = {
       hardwareId: normalizeHardwareId(hw.value),
       features,
@@ -194,6 +248,11 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
     const problems = validateLicenseForm(form);
     if (problems.length) return toast(problems.join("\n"), "error");
     if (!plan.value) return toast("اختار المدة الأول.", "error");
+    const shownEnds = purchase ? newEnds(Date.now()) : null;
+    if (shownEnds) {
+      const wrongEnds = purchaseProblems(shownEnds, features, form.branchCode);
+      if (wrongEnds.length) return toast(wrongEnds.join("\n"), "error");
+    }
     issue.setAttribute("disabled", "");
     try {
       const shown = preview(Date.now());
@@ -207,8 +266,13 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
         paintEnd();
         throw new Error("تاريخ الانتهاء اتغيّر. راجعه واضغط تاني.");
       }
+      if (shownEnds && JSON.stringify(newEnds(nowMs)) !== JSON.stringify(shownEnds)) {
+        paintEnd();
+        throw new Error("تاريخ الباقات اتغيّر. راجعه واضغط تاني.");
+      }
+      if (losesLifetime() && !(await confirmAction("الجهاز ده ترخيصه مدى الحياة", "الترخيص الجديد هيخلّي المتابعة والباقات ليها تاريخ انتهاء، والبرنامج نفسه يفضل من غير تاريخ.", "اعمله برضه", true))) return;
       if (shown.running === "lifetime" && endsBefore(expiry, shown.running) && !(await confirmAction("الجهاز ده ترخيصه مدى الحياة", `الترخيص الجديد هينتهي ${dayText(expiry)}، ولو اتركّب على الجهاز هيشيل ترخيص مدى الحياة.`, "اعمله برضه", true))) return;
-      const token = await signLicense({ ...form, expiry }, key, kid, nowMs);
+      const token = await signLicense({ ...form, expiry, ends: shownEnds }, key, kid, nowMs);
       const check = await inspectLicense(token);
       if (!check.valid) throw new Error("الترخيص اللي اتعمل مش بيعدّي الفحص — ماتبعتهوش.");
       const fp = await tokenFingerprint(token);
@@ -217,7 +281,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
         customer_id: c?.id ?? null,
         hardware_id: form.hardwareId,
         device_type: deviceType.value as "pc" | "tablet" | "phone",
-        plan: plan.value,
+        plan: planValue(),
         features,
         tenant_id: form.tenantId || null,
         branch_code: form.branchCode || null,
@@ -228,17 +292,18 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
         kid,
         price: Math.max(0, Number(price.value) || 0),
       });
-      await audit("license_issue", form.hardwareId, { fingerprint: fp, kid, expiry, features, plan: plan.value, start });
+      await audit("license_issue", form.hardwareId, { fingerprint: fp, kid, expiry, features, plan: plan.value, start, ...(shownEnds ? { ends: shownEnds } : {}) });
       const fixed = wrong ? await cancelCorrected(wrong, fp) : null;
       out.append(
         tokenBox(
-          `ترخيص ${form.hardwareId} — ينتهي ${dayText(expiry)}`,
+          shownEnds ? `ترخيص ${form.hardwareId} — البرنامج من غير انتهاء` : `ترخيص ${form.hardwareId} — ينتهي ${dayText(expiry)}`,
           token,
           c?.phone,
           "ترخيص صيدليتي الجديد: انسخه في الإعدادات ← الترخيص."
         ),
         h("p", { class: saved === "saved" ? "muted small" : "warn small" }, saved === "saved" ? "اتسجّل في السحابة ✓" : "مفيش نت: اتحفظ على الموبايل وهيتسجّل أول ما تدخل."),
         wrong ? h("p", { class: fixed === "saved" ? "muted small" : "warn small" }, fixed === "saved" ? "الترخيص الغلط اتلغى ✓" : "الترخيص الغلط لسه ما اتلغاش: هيتلغي أول ما النت يرجع.") : "",
+        shownEnds ? h("p", { class: "warn small" }, `لو الجهاز قال «محتوى الترخيص غير مفهوم»، يبقى نسخته أقدم من ${PURCHASE_MIN_VERSION}: حدّثه الأول. ترخيصه القديم فاضل شغال زي ما هو.`) : "",
         endsBefore(expiry, wrong ? wrong.expiry : shown.running)
           ? h("p", { class: "small" }, "لو القديم متركّب على الجهاز، حط ده مكانه. البرنامج هيقول إنه أقصر من الحالي: علّم «فهمت» واحفظ.")
           : "",
@@ -268,6 +333,7 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
       info,
       h("div", { class: "grid2" }, field("نوع الجهاز", deviceType), field("المدة", plan)),
       customDays,
+      addBox,
       field("الباقة", tier),
       h(
         "div",
@@ -307,7 +373,8 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
                     "ul",
                     { class: "facts" },
                     h("li", {}, `الجهاز: ${l.hardwareId}`),
-                    h("li", {}, `ينتهي: ${l.isLifetime ? "مدى الحياة" : l.expiryDate}`),
+                    h("li", {}, `ينتهي: ${l.ends ? "البرنامج من غير تاريخ" : l.isLifetime ? "مدى الحياة" : l.expiryDate}`),
+                    ...END_KEYS.filter((k) => l.ends?.[k]).map((k) => h("li", {}, `${END_LABELS[k]}: لحد ${dayText(l.ends![k]!)}`)),
                     h("li", {}, `اتعمل يوم: ${l.issuedDate}`),
                     h("li", {}, `الباقات: ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`),
                     h("li", {}, `السحابة: ${l.tenantId ? `${l.tenantId} / ${l.branchCode}` : "—"}`),
@@ -329,9 +396,10 @@ export async function renderLicenses(root: HTMLElement, cloudReady: boolean, pre
     const title = h("h2", {});
     const listBox = h("div", { class: "list" });
     const byCustomer = new Map(customers.map((c) => [c.id, c.name]));
-    const planName = (l: LicenseRow) => PLAN_LABELS[l.plan as Plan] || l.plan;
-
-    const endText = (l: LicenseRow) => (l.expiry === "lifetime" ? "" : `، ينتهي ${dayText(l.expiry)}`);
+    const endText = (l: LicenseRow) => {
+      const parts = packageStates(l, Date.now());
+      return parts.length ? ` (${partsText(parts)})` : l.expiry === "lifetime" ? "" : `، ينتهي ${dayText(l.expiry)}`;
+    };
 
     const cancel = async (l: LicenseRow) => {
       const before = currentLicenses(licenses.filter((x) => x !== l)).find((x) => x.hardware_id === l.hardware_id);

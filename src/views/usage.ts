@@ -1,6 +1,6 @@
 // صيدليتي — برنامج المطوّر: «مين شغال؟» — first card of «الأجهزة»: is each licensed copy running, and is it selling?
 import { deviceName, dayText } from "../core/reminders";
-import { PLAN_LABELS, type Plan } from "../core/plans";
+import { planName } from "../core/purchase";
 import { usageCounts, usageLines, type UsageLine, type UsageState } from "../core/usage-state";
 import { markOwnDevice, type CustomerRow, type DeviceInfo, type LicenseRow, type UsageRow } from "../app/cloud";
 import { errorText, fmtAgo, h, toast } from "../app/ui";
@@ -48,7 +48,7 @@ function usageCard(l: UsageLine<LicenseRow>, customer: string | undefined, onRes
     h(
       "p",
       { class: `small ${l.licenseCancelled ? "warn" : "muted"}` },
-      !lic ? "الترخيص مش متسجّل هنا." : l.licenseCancelled ? "ترخيصه ملغي عندك، والنسخة لسه شغالة على الجهاز." : `الترخيص: ${PLAN_LABELS[lic.plan as Plan] || lic.plan}${lic.expiry === "lifetime" ? "" : `، ${l.state === "ended" ? "خلص" : "ينتهي"} ${dayText(lic.expiry)}`}`
+      !lic ? "الترخيص مش متسجّل هنا." : l.licenseCancelled ? "ترخيصه ملغي عندك، والنسخة لسه شغالة على الجهاز." : `الترخيص: ${planName(lic)}${lic.expiry === "lifetime" ? "" : `، ${l.state === "ended" ? "خلص" : "ينتهي"} ${dayText(lic.expiry)}`}`
     ),
     hint ? h("p", { class: "small" }, hint) : null,
     h("div", { class: "row" }, l.state === "silent" && !l.seenByCloudAt ? h("button", { class: "btn small", onclick: () => onReset(l.hardwareId) }, "افتح التسجيل") : null, own)

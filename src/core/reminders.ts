@@ -5,6 +5,7 @@
 //  - «فكّرته» counts only for the expiry it was sent about: after a renewal the next end starts clean
 import { cairoYmd, licenseStatus, type LicenseStatus } from "./plans";
 import { dateToDays } from "./codec";
+import { END_LABELS, packageStates, type EndKey } from "./purchase";
 
 export const SOON_DAYS = 30;
 export const SHORT_SOON_DAYS = 7;
@@ -23,6 +24,8 @@ export interface ReminderLicense {
   expiry: string;
   issued_at: string;
   kid: number;
+  features?: string[];
+  license_text?: string | null;
 }
 
 export interface ReminderCustomer {
@@ -46,6 +49,8 @@ export interface ReminderLine {
   status: LicenseStatus;
   daysLeft: number | null;
   remindedAtMs: number | null;
+  /** Bought once: the monthly package this line is about (the program itself has no end). */
+  part?: EndKey;
 }
 
 export interface ReminderGroup {
@@ -138,24 +143,30 @@ export function renewalReminders(input: {
   const old = new Map<string, ReminderGroup>();
   for (const l of list(input.licenses)) {
     if (revoked.has(l.hardware_id)) continue;
-    const st = licenseStatus(l.expiry, input.nowMs, { trusted: input.isTrusted(l.kid), soonDays: soonDaysFor(l) });
-    if (st.status !== "expired" && st.status !== "expiring_soon" && st.status !== "needs_reissue") continue;
-    // a license signed by an old key is «old» too when its own date ended long ago
-    const real = licenseStatus(l.expiry, input.nowMs);
-    const target = real.daysLeft !== null && real.daysLeft < -OLD_AFTER_DAYS ? old : due;
-    const customer = byId.get(l.customer_id || "") ?? null;
-    const key = customer ? `c:${customer.id}` : `d:${l.hardware_id}`;
-    let g = target.get(key);
-    if (!g) target.set(key, (g = { key, customer, lines: [], remindedAtMs: null, notReminded: 0 }));
-    g.lines.push({
-      hardwareId: l.hardware_id,
-      deviceType: l.device_type,
-      plan: l.plan,
-      expiry: l.expiry,
-      status: st.status,
-      daysLeft: st.daysLeft,
-      remindedAtMs: reminded.get(lineKey(l.hardware_id, l.expiry)) ?? null,
-    });
+    const trusted = input.isTrusted(l.kid);
+    // bought once: one line per package near its end instead of one line for the license
+    const parts = trusted ? packageStates({ ...l, features: l.features ?? [] }, input.nowMs, SHORT_SOON_DAYS) : [];
+    for (const { expiry, part, soon } of parts.length ? parts.map((p) => ({ expiry: p.end, part: p.key, soon: SHORT_SOON_DAYS })) : [{ expiry: l.expiry, part: undefined, soon: soonDaysFor(l) }]) {
+      const st = licenseStatus(expiry, input.nowMs, { trusted, soonDays: soon });
+      if (st.status !== "expired" && st.status !== "expiring_soon" && st.status !== "needs_reissue") continue;
+      // a license signed by an old key is «old» too when its own date ended long ago
+      const real = licenseStatus(expiry, input.nowMs);
+      const target = real.daysLeft !== null && real.daysLeft < -OLD_AFTER_DAYS ? old : due;
+      const customer = byId.get(l.customer_id || "") ?? null;
+      const key = customer ? `c:${customer.id}` : `d:${l.hardware_id}`;
+      let g = target.get(key);
+      if (!g) target.set(key, (g = { key, customer, lines: [], remindedAtMs: null, notReminded: 0 }));
+      g.lines.push({
+        hardwareId: l.hardware_id,
+        deviceType: l.device_type,
+        plan: l.plan,
+        expiry,
+        status: st.status,
+        daysLeft: st.daysLeft,
+        remindedAtMs: reminded.get(lineKey(l.hardware_id, expiry)) ?? null,
+        ...(part ? { part } : {}),
+      });
+    }
   }
   return { due: finishGroups(due), old: finishGroups(old) };
 }
@@ -182,8 +193,16 @@ function devicesText(n: number): string {
   return n === 2 ? "جهازين" : n >= 3 && n <= 10 ? `${n} أجهزة` : `${n} جهاز`;
 }
 
+/** A package is feminine: «انتهت / هتنتهي». */
+function partState(d: number, day: string): string {
+  if (d < 0) return `انتهت يوم ${day}`;
+  if (d === 0) return `آخر يوم النهارده (${day})`;
+  return `هتنتهي يوم ${day} (باقي ${daysText(d)})`;
+}
+
 /** The state of one device, for the developer's own list. */
-export function lineText(l: Pick<ReminderLine, "status" | "daysLeft" | "expiry">): string {
+export function lineText(l: Pick<ReminderLine, "status" | "daysLeft" | "expiry" | "part">): string {
+  if (l.part) return `${END_LABELS[l.part]}: ${partState(l.daysLeft ?? 0, dayText(l.expiry))}`;
   const day = dayText(l.expiry);
   if (l.status === "needs_reissue" || l.daysLeft === null) return "محتاج ترخيص جديد (تحديث أمان)";
   if (l.daysLeft < 0) return `انتهى يوم ${day} (من ${daysText(-l.daysLeft)})`;
@@ -226,8 +245,16 @@ export function reminderMessage(g: ReminderGroup): string {
     const count = lines.length > 1 ? ` لـ ${devicesText(lines.length)}` : "";
     return `${hello} محتاجين نبعتلك ترخيص صيدليتي جديد${count}${place} (تحديث أمان).`;
   }
+  if (lines.every((l) => l.part)) {
+    // one sentence per package and day, whatever the number of devices
+    const seen = new Map<string, string>();
+    for (const l of lines) seen.set(`${l.part}|${l.expiry}`, `${END_LABELS[l.part!]} ${partState(l.daysLeft ?? 0, dayText(l.expiry))}`);
+    const each = [...seen.values()];
+    const what = each.length === 1 ? ` ${each[0]}.` : `:\n${each.map((x) => `- ${x}`).join("\n")}\n`;
+    return `${hello} باقات صيدليتي${place}${what}${each.length === 1 ? " " : ""}البرنامج وبياناتك شغالين زي ما هم. تحب نجدد؟`;
+  }
   const trial = lines.every((l) => l.plan === "trial");
-  const same = lines.every((l) => !reissue(l) && l.expiry === first.expiry) && (trial || lines.every((l) => l.plan !== "trial"));
+  const same = lines.every((l) => !reissue(l) && !l.part && l.expiry === first.expiry) && (trial || lines.every((l) => l.plan !== "trial"));
   if (same) {
     const count = lines.length > 1 ? ` (${devicesText(lines.length)})` : "";
     return trial
@@ -235,7 +262,7 @@ export function reminderMessage(g: ReminderGroup): string {
       : `${hello} اشتراك صيدليتي${place}${count} ${endText(first, false)}. تحب نجدده؟`;
   }
   const rows = lines.map((l) => {
-    const what = reissue(l) ? "محتاج ترخيص جديد (تحديث أمان)" : l.plan === "trial" ? `التجربة ${endText(l, true)}` : `الاشتراك ${endText(l, false)}`;
+    const what = l.part ? lineText(l) : reissue(l) ? "محتاج ترخيص جديد (تحديث أمان)" : l.plan === "trial" ? `التجربة ${endText(l, true)}` : `الاشتراك ${endText(l, false)}`;
     return `- ${deviceName(l.deviceType)} ${l.hardwareId}: ${what}`;
   });
   return `${hello} دي مواعيد أجهزة صيدليتي${place}:\n${rows.join("\n")}\nتحب نجددهم؟`;

@@ -89,7 +89,16 @@ export interface LicenseFields {
   tenantId?: string;
   branchCode?: string;
   aiMonthlyLimit?: number;
+  /** Bought once (version 2): the last day of each monthly package, "YYYYMMDD" or null. expiry must be "lifetime". */
+  ends?: LicenseEnds | null;
 }
+
+export interface LicenseEnds {
+  updates: string | null;
+  cloud: string | null;
+  ai: string | null;
+}
+export const END_KEYS = ["updates", "cloud", "ai"] as const;
 
 /** Mirror of license-codec.cjs encodePayload (nowMs = the issue day; the caller checks the clock first). */
 export function encodeLicensePayload(fields: LicenseFields, nowMs: number): Uint8Array {
@@ -116,18 +125,33 @@ export function encodeLicensePayload(fields: LicenseFields, nowMs: number): Uint
   if (tenant.length > 24 || !CODE_RE.test(tenant)) throw new Error("معرف الصيدلية (Tenant) يقبل حتى 24 حرفاً من A-Z و 0-9 و - و _ فقط.");
   if (branch.length > 12 || !CODE_RE.test(branch)) throw new Error("كود الفرع يقبل حتى 12 حرفاً من A-Z و 0-9 و - و _ فقط.");
   if (mask & FEATURES.cloud && (!tenant || !branch)) throw new Error("باقة المزامنة السحابية تحتاج معرف الصيدلية وكود الفرع.");
+  const ends = fields.ends ?? null;
+  if (ends && expiryDays !== LIFETIME_DAYS) throw new Error("الترخيص اللي فيه باقات شهرية لازم أساسه يكون من غير تاريخ انتهاء.");
+  const endDays = END_KEYS.map((k) => {
+    if (!ends?.[k]) return 0;
+    const d = dateToDays(ends[k]);
+    if (!d) throw new Error("تاريخ انتهاء الباقة غير صالح. استخدم YYYYMMDD.");
+    return d;
+  });
+  if (ends) {
+    for (const k of ["cloud", "ai"] as const) {
+      if (Boolean(mask & FEATURES[k]) !== Boolean(endDays[END_KEYS.indexOf(k)])) throw new Error("كل باقة شهرية لازم يكون لها تاريخ انتهاء.");
+    }
+  }
   if (!Number.isFinite(nowMs)) throw new Error("وقت الإصدار غير صالح.");
   const issuedDays = Math.max(0, Math.floor((nowMs - EPOCH_UTC_MS) / DAY_MS));
   const aiLimit = Math.max(0, Math.min(65535, Math.floor(Number(fields.aiMonthlyLimit) || 0)));
 
   const head = new Uint8Array(14);
-  head[0] = 1;
+  head[0] = ends ? 2 : 1;
   head.set(fromHex(hwHex), 1);
   writeU16(head, expiryDays, 7);
   head[9] = mask;
   writeU16(head, Math.min(issuedDays, 0xfffe), 10);
   writeU16(head, aiLimit, 12);
-  return concat(head, Uint8Array.of(tenant.length), utf8(tenant), Uint8Array.of(branch.length), utf8(branch));
+  const tail = new Uint8Array(ends ? 6 : 0);
+  if (ends) endDays.forEach((d, i) => writeU16(tail, d, i * 2));
+  return concat(head, Uint8Array.of(tenant.length), utf8(tenant), Uint8Array.of(branch.length), utf8(branch), tail);
 }
 
 export interface DecodedLicense {
@@ -139,10 +163,12 @@ export interface DecodedLicense {
   aiMonthlyLimit: number;
   tenantId: string | null;
   branchCode: string | null;
+  ends: LicenseEnds | null;
 }
 
 export function decodeLicensePayload(p: Uint8Array): DecodedLicense | null {
-  if (!(p instanceof Uint8Array) || p.length < 16 || p[0] !== 1) return null;
+  if (!(p instanceof Uint8Array) || p.length < 16 || (p[0] !== 1 && p[0] !== 2)) return null;
+  const tail = p[0] === 2 ? 6 : 0;
   const expiryDays = readU16(p, 7);
   const mask = p[9];
   let o = 14;
@@ -151,9 +177,15 @@ export function decodeLicensePayload(p: Uint8Array): DecodedLicense | null {
   const tenant = new TextDecoder().decode(p.subarray(o, o + tLen));
   o += tLen;
   const bLen = p[o++];
-  if (bLen > 12 || o + bLen !== p.length) return null;
+  if (bLen > 12 || o + bLen + tail !== p.length) return null;
   const branch = new TextDecoder().decode(p.subarray(o, o + bLen));
   if (!CODE_RE.test(tenant) || !CODE_RE.test(branch)) return null;
+  if (tail && expiryDays !== LIFETIME_DAYS) return null;
+  o += bLen;
+  const end = (i: number) => {
+    const d = readU16(p, o + i);
+    return d ? daysToDate(d).replace(/-/g, "") : null;
+  };
   return {
     hardwareId: hexToHardwareId(toHex(p.subarray(1, 7))),
     isLifetime: expiryDays === LIFETIME_DAYS,
@@ -163,6 +195,7 @@ export function decodeLicensePayload(p: Uint8Array): DecodedLicense | null {
     aiMonthlyLimit: readU16(p, 12),
     tenantId: tenant || null,
     branchCode: branch || null,
+    ends: tail ? { updates: end(0), cloud: end(2), ai: end(4) } : null,
   };
 }
 

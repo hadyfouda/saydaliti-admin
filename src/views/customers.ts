@@ -2,7 +2,8 @@
 import { toCsv } from "../core/csv";
 import { planImport } from "../core/importer";
 import { currentLicenses } from "../core/license-state";
-import { FEATURE_LABELS, formatYmd, licenseStatus, PLAN_LABELS, STATUS_LABELS } from "../core/plans";
+import { FEATURE_LABELS, formatYmd, licenseStatus, STATUS_LABELS } from "../core/plans";
+import { END_LABELS, packageStates, planName } from "../core/purchase";
 import { soonDaysFor } from "../core/reminders";
 import { addPayment, deleteCustomer, deletePayment, listCustomers, listLicenses, listPayments, runImport, saveCustomer, type CustomerRow, type LicenseRow, type PaymentRow } from "../app/cloud";
 import { confirmAction, download, errorText, field, h, modal, toast, whatsappLink } from "../app/ui";
@@ -19,6 +20,12 @@ function customerForm(c: Partial<CustomerRow>): { el: HTMLElement; read: () => P
     el: h("div", {}, field("اسم الصيدلية", name), field("الصيدلي", pharmacist), h("div", { class: "grid2" }, field("التليفون", phone), field("المدينة", city)), field("معرف الصيدلية (للسحابة)", tenant), field("ملاحظات", notes)),
     read: () => ({ id: c.id, name: name.value, pharmacist_name: pharmacist.value, phone: phone.value, city: city.value, tenant_id: tenant.value, notes: notes.value }),
   };
+}
+
+/** The end of the license, or of each monthly package of a bought program. */
+function endsText(l: LicenseRow): string {
+  const parts = packageStates(l, Date.now());
+  return parts.length ? parts.map((p) => `${END_LABELS[p.key]} ${formatYmd(p.end)}`).join(" + ") : formatYmd(l.expiry);
 }
 
 export async function renderCustomers(root: HTMLElement, rerender: () => void, goIssue: (p: { hardwareId?: string; customerId?: string }) => void): Promise<void> {
@@ -93,7 +100,7 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
               "div",
               { class: "row between small" },
               h("span", { dir: "ltr" }, l.hardware_id),
-              h("span", {}, `${PLAN_LABELS[l.plan as keyof typeof PLAN_LABELS] || l.plan} — ${formatYmd(l.expiry)} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`),
+              h("span", {}, `${planName(l)} — ${endsText(l)} — ${l.features.map((f) => FEATURE_LABELS[f] || f).join("، ")}`),
               h("span", { class: `pill ${st.status}` }, STATUS_LABELS[st.status]),
               h("button", { class: "btn small", onclick: () => goIssue({ hardwareId: l.hardware_id, customerId: c.id }) }, "جدّد")
             );
@@ -242,9 +249,9 @@ export async function renderCustomers(root: HTMLElement, rerender: () => void, g
                 phone: c?.phone || "",
                 city: c?.city || "",
                 hardware_id: l.hardware_id,
-                plan: PLAN_LABELS[l.plan as keyof typeof PLAN_LABELS] || l.plan,
+                plan: planName(l),
                 features: l.features.map((f) => FEATURE_LABELS[f] || f).join(" + "),
-                expiry: formatYmd(l.expiry),
+                expiry: endsText(l),
                 status: STATUS_LABELS[st.status],
                 days_left: st.daysLeft ?? "",
                 tenant: l.tenant_id || "",
