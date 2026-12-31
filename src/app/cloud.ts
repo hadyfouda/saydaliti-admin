@@ -374,6 +374,11 @@ export async function saveCustomer(c: Partial<CustomerRow> & { name: string }): 
   return saved;
 }
 
+/** The cloud id from a new license, kept on the customer's page. One written there by hand is never changed. */
+export async function keepCustomerTenant(id: string, tenant: string): Promise<void> {
+  must(await sb().from("saydaliti_customers").update({ tenant_id: tenant }).eq("id", id).is("tenant_id", null));
+}
+
 export async function deleteCustomer(id: string): Promise<void> {
   must(await sb().from("saydaliti_customers").delete().eq("id", id));
   await audit("customer_delete", null, { id });

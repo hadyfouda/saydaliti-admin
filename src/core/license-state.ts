@@ -54,3 +54,15 @@ export function endsBefore(expiry: string, running: string | null): boolean {
   if (!running || expiry === "lifetime") return false;
   return running === "lifetime" || expiry < running;
 }
+
+/** «الصيدلية / الفرع» written inside a cloud license, or "" when it has none. */
+export function placeText(l: { tenant_id?: string | null; branch_code?: string | null }): string {
+  return l.tenant_id ? `الصيدلية: ${l.tenant_id}، الفرع: ${l.branch_code || "—"}` : "";
+}
+
+/** A pharmacy's cloud id: what its customer page says, otherwise the one in its newest license. */
+export function customerTenant(c: { id: string; tenant_id?: string | null }, licenses: { customer_id: string | null; tenant_id: string | null; issued_at: string; cancelled_at?: string | null }[]): string {
+  if (c.tenant_id) return c.tenant_id;
+  const mine = licenses.filter((l) => l.customer_id === c.id && l.tenant_id && !l.cancelled_at).sort((a, b) => b.issued_at.localeCompare(a.issued_at));
+  return mine[0]?.tenant_id || "";
+}
